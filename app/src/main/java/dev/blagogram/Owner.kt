@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 @Composable
 fun OwnerPanel(vm: Model) {
@@ -46,14 +47,14 @@ fun OwnerPanel(vm: Model) {
         account?.let { who ->
             Sheet {
                 Face(vm, who)
-                Title(who.s("name"))
+                AccountLabel(who, who.s("name"), size = 22.sp, weight = FontWeight.Bold)
                 Text("@" + who.s("username") + "  ·  " + who.s("balance") + " Blago")
                 Note(if (who.b("frozen")) "Только чтение" else "Аккаунт активен")
-                Chips(listOf("Доступ", "Blago", "Предмет", "Имя", "Номер"), tab) {
+                Chips(listOf("Доступ", "Бейджи", "Blago", "Предмет", "Имя", "Номер"), tab) {
                     tab = it
                     value = ""
                 }
-                fun prepare(op: String, text: String) {
+                fun prepare(op: String, text: String, mode: String = "") {
                     confirm =
                         obj(
                             "op" to op,
@@ -61,6 +62,7 @@ fun OwnerPanel(vm: Model) {
                             "data" to
                                 obj(
                                     "nonce" to nonce(),
+                                    "mode" to mode,
                                     "user" to who.s("username"),
                                     "recipient" to who.s("id"),
                                     "value" to value,
@@ -86,6 +88,34 @@ fun OwnerPanel(vm: Model) {
                                 prepare("freeze", "Включить режим чтения и снять все объявления")
                             }
                         }
+                    "Бейджи" -> {
+                        if (!who.has("badge_status")) {
+                            Note("Для выдачи бейджей выполните обновление 010 в Supabase.")
+                        } else {
+                            val current = who.s("badge_status")
+                            Note("Галочка и SCAM заменяют друг друга.")
+                            if (current != "verified") Action("Выдать галочку") {
+                                prepare("badge", "Отметить аккаунт как проверенный", "verified")
+                            }
+                            if (current != "scam") Action("Установить SCAM") {
+                                prepare("badge", "Показать всем предупреждение SCAM", "scam")
+                            }
+                            if (current.isNotEmpty()) Action(if (current == "verified") "Снять галочку" else "Снять SCAM") {
+                                prepare("badge", "Снять текущий статус", "clear")
+                            }
+                            HorizontalDivider()
+                            Input("Свой бейдж", value) { value = it.take(12) }
+                            Note("До 12 символов · русские и латинские буквы, цифры, дефис и подчёркивание")
+                            if (validBadge(value))
+                                AccountLabel(obj("custom_badge" to value), who.s("name"))
+                            Action("Установить бейдж", validBadge(value)) {
+                                prepare("badge", "Установить бейдж «$value»", "custom")
+                            }
+                            if (who.s("custom_badge").isNotEmpty()) Action("Снять бейдж") {
+                                prepare("badge", "Убрать текстовый бейдж", "remove")
+                            }
+                        }
+                    }
                     "Blago" -> {
                         Input("Количество Blago", value) {
                             value = it.filter { ch -> ch in '0'..'9' }.take(10)

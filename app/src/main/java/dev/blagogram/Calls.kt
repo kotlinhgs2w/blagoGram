@@ -24,6 +24,7 @@ fun Calls(vm: Model) {
             Tile(
                 (if (outgoing) "↗ " else "↙ ") + c.s("name"),
                 stamp(c.s("created_at")) + if (c.b("video")) " · Видео" else " · Аудио",
+                person = c,
             ) {
                 vm.go("Профиль", obj("id" to c.s(if (outgoing) "callee" else "caller")))
             }

@@ -35,6 +35,7 @@ fun Contacts(vm: Model) {
                 "@" + p.s("username"),
                 if (p.b("contact")) "✓" else "",
                 { Face(vm, p) },
+                person = p,
             ) {
                 vm.go("Профиль", p)
             }
@@ -105,13 +106,11 @@ fun Profile(vm: Model) {
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         Face(vm, p, 82)
-                        Text(
-                            p.s("name") + if (p.b("premium")) " ✦" else "",
-                            color = Color.White,
-                            fontSize = 23.sp,
-                            fontWeight = FontWeight.Bold,
+                        AccountLabel(
+                            p, p.s("name") + if (p.b("premium")) " ✦" else "",
+                            color = Color.White, size = 23.sp, weight = FontWeight.Bold, lines = 2,
                         )
-                        Text("@" + name, color = Color(0xFFE2DAFF))
+                        AccountLabel(p, "@" + name, color = Color(0xFFE2DAFF), weight = FontWeight.Normal)
                         if (p.s("status").isNotBlank()) Text(p.s("status"), color = Color.White)
                     }
                 }

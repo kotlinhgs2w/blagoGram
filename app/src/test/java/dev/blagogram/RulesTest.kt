@@ -67,6 +67,14 @@ class RulesTest {
     }
 
     @Test
+    fun badgeLabels() {
+        listOf("lox", "Автор", "VIP_7", "123456789012").forEach { assertTrue(validBadge(it)) }
+        listOf("", "scAm", "СКАМ", "Verified", "✓", "a b", "1234567890123").forEach {
+            assertFalse(validBadge(it))
+        }
+    }
+
+    @Test
     fun requestIds() {
         assertEquals(2000, (1..2000).map { nonce() }.toSet().size)
     }

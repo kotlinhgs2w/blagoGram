@@ -69,6 +69,7 @@ fun Chats(vm: Model) {
                 if (draft != "") "Черновик · $draft" else prefix + c.s("last"),
                 if (c.optInt("unread") > 0) c.s("unread") else "",
                 { Face(vm, c) },
+                person = c,
             ) {
                 vm.go("room", c)
             }
@@ -99,7 +100,7 @@ fun Chats(vm: Model) {
 
 @Composable
 fun Room(vm: Model) {
-    val c = vm.target
+    val c = vm.home.rows("chats").firstOrNull { it.s("id") == vm.id } ?: vm.target
     val owner = c.s("creator") == vm.uid
     val write = !vm.frozen && (c.s("kind") != "channel" || owner)
     val chat = vm.id
@@ -130,7 +131,7 @@ fun Room(vm: Model) {
         Row(Modifier.fillMaxWidth().padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton({ vm.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Назад") }
             Column(Modifier.weight(1f).clickable(enabled = !vm.frozen) { menu = true }) {
-                Text(c.s("title"), fontWeight = FontWeight.Bold, maxLines = 1)
+                AccountLabel(c, c.s("title"), weight = FontWeight.Bold)
                 val typing = vm.room.s("typing")
                 Note(
                     if (typing != "") "$typing печатает…"
@@ -202,10 +203,10 @@ fun Room(vm: Model) {
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             if (!mine)
-                                Text(
-                                    m.s("name"),
+                                AccountLabel(
+                                    m, m.s("name"),
                                     color = MaterialTheme.colorScheme.primary,
-                                    fontWeight = FontWeight.Bold,
+                                    weight = FontWeight.Bold,
                                     modifier =
                                         Modifier.clickable(enabled = !vm.frozen) {
                                             vm.go("Профиль", obj("id" to m.s("sender")))

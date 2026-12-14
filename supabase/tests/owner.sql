@@ -95,3 +95,33 @@ do $$ begin
  begin perform private.bind_owner(gen_random_uuid());raise exception 'claim';exception when insufficient_privilege then null;end;
 end $$;
 reset role;
+
+do $$
+declare a uuid; b uuid; req jsonb; x jsonb; c uuid;
+begin
+ b:=private.as_user('bobby');
+ req:=jsonb_build_object('user','@Bobby','recipient',b,'nonce',gen_random_uuid(),'mode','verified');
+ begin perform blago('badge',req); raise exception 'non-owner'; exception when raise_exception then assert sqlerrm='denied';end;
+ a:=private.as_user('alice');
+ x:=blago('badge',req);
+ assert x=blago('badge',req);
+ begin perform blago('badge',req||'{"mode":"scam"}');raise exception 'replay';exception when raise_exception then assert sqlerrm='nonce';end;
+ assert blago('ownerLookup',req)->>'badge_status'='verified';
+ req:=req||jsonb_build_object('nonce',gen_random_uuid(),'mode','custom','value','lox');
+ begin perform blago('badge',req||'{"value":"SCAM"}');raise exception 'reserved';exception when raise_exception then assert sqlerrm='badge';end;
+ perform blago('badge',req);
+ assert blago('person',jsonb_build_object('id',b))->>'custom_badge'='lox';
+ assert blago('home')->'chats' @> '[{"peer":"bobby","badge_status":"verified","custom_badge":"lox"}]'::jsonb;
+ c:=(blago('dm','{"user":"bobby"}')->>'id')::uuid;
+ assert blago('room',jsonb_build_object('chat',c))->'messages' @> '[{"username":"bobby","badge_status":"verified"}]'::jsonb;
+ perform blago('badge',req||jsonb_build_object('nonce',gen_random_uuid(),'mode','scam'));
+ perform private.as_user('bobby');
+ perform blago('profile','{"name":"Bobby","status":"","bio":"","visible":true,"contacts_only":false,"badge_status":"verified","custom_badge":""}');
+ assert blago('home')#>>'{me,badge_status}'='scam';
+ assert blago('home')#>>'{me,custom_badge}'='lox';
+ perform private.as_user('alice');
+ perform blago('badge',req||jsonb_build_object('nonce',gen_random_uuid(),'mode','clear'));
+ perform blago('badge',req||jsonb_build_object('nonce',gen_random_uuid(),'mode','remove'));
+ assert blago('ownerLookup',req) @> '{"custom_badge":"","badge_status":""}'::jsonb;
+ assert (select count(*) from private.owner_log where action='badge')=5;
+end $$;

@@ -175,6 +175,7 @@ fun Tile(
     subtitle: String = "",
     end: String = "",
     leading: (@Composable () -> Unit)? = null,
+    person: Obj? = null,
     click: () -> Unit,
 ) {
     Surface(Modifier.fillMaxWidth().clip(soft).clickable(onClick = click), shape = soft) {
@@ -185,12 +186,7 @@ fun Tile(
         ) {
             leading?.invoke()
             Column(Modifier.weight(1f)) {
-                Text(
-                    title,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                AccountLabel(person, title)
                 if (subtitle != "")
                     Text(
                         subtitle,
