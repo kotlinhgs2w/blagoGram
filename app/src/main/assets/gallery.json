@@ -328,5 +328,645 @@
     "path": "Plush Pepe/Frozen",
     "sha256": "43d88de8b19c142d896661906516f43d3a4b05e066f909897cdad2f80419ee3d",
     "size": 95004
+  },
+  "RktAlienPizza": {
+    "path": "Stellar Rocket/AlienPizza",
+    "sha256": "bffef506ae8a4cb88aa33e23104af3cf015321011e84322c20d88ed0aeb7efc2",
+    "size": 249277
+  },
+  "RktAstroPeach": {
+    "path": "Stellar Rocket/AstroPeach",
+    "sha256": "73d5fa00cbb2121a34ccc5dedd12a85787461279bcc4e5a3a42a5b714b63d61d",
+    "size": 296843
+  },
+  "RktBabyCarrot": {
+    "path": "Stellar Rocket/BabyCarrot",
+    "sha256": "3afbabb3d15c0accdc2853becf0c72352f8f15b54b8f718702f6ebfddde437e3",
+    "size": 323625
+  },
+  "RktBanana": {
+    "path": "Stellar Rocket/Banana",
+    "sha256": "ea711bae42eeae6a9092d825ecf590420e85988fc11267a383a8e8e6112de9f2",
+    "size": 248930
+  },
+  "RktBitcoin": {
+    "path": "Stellar Rocket/Bitcoin",
+    "sha256": "77bfd0cde314e6e103f66b00dfd84de2570b638a95ff2105fb95a2bd7f9b4d17",
+    "size": 400263
+  },
+  "RktBlackWing": {
+    "path": "Stellar Rocket/BlackWing",
+    "sha256": "9b10f4341f7217bc8f336743e5522046607e64303650fb868978d87922704604",
+    "size": 323780
+  },
+  "RktCardboard": {
+    "path": "Stellar Rocket/Cardboard",
+    "sha256": "8c898f08ad3379c82e801a117e9199bced842a7ced0857ce7cf1ef890a983da2",
+    "size": 295146
+  },
+  "RktCheckered": {
+    "path": "Stellar Rocket/Checkered",
+    "sha256": "1b8a46c805ad48bb5e63f7e4333983a72b21fc36d39fd8619e779df29da8919f",
+    "size": 297490
+  },
+  "RktChrome": {
+    "path": "Stellar Rocket/Chrome",
+    "sha256": "99a4a739eef2ee9d3d8ea0bf8e65c222185e4799eb21c5a9371eeff2594e1d2c",
+    "size": 318464
+  },
+  "RktCleverBird": {
+    "path": "Stellar Rocket/CleverBird",
+    "sha256": "72ad9d854768225762f9a0a568c49ab2bccf9f4b0e8e6f5e958d20073ef5ca9a",
+    "size": 389912
+  },
+  "RktDoomsday": {
+    "path": "Stellar Rocket/Doomsday",
+    "sha256": "fd1cb1905e736a409e8dfb8c9d724a9a6d7c26ab19ca35dcf4072a4a0e6c971b",
+    "size": 375195
+  },
+  "RktFireworks": {
+    "path": "Stellar Rocket/Fireworks",
+    "sha256": "8894e961fceda9e3ad2e34a9d049015105cde758cfe8a84f30abf229d4a02271",
+    "size": 181267
+  },
+  "RktFirstStep": {
+    "path": "Stellar Rocket/FirstStep",
+    "sha256": "b7141bef261ad1fe2c87e5d93b023f72b83ba94146dc063dadda046066ce463b",
+    "size": 250076
+  },
+  "RktFishingCat": {
+    "path": "Stellar Rocket/FishingCat",
+    "sha256": "6b3c1dcc205a997dfd143ebcd44ba482d170554cf1591e5d950dfd552649cf1b",
+    "size": 339493
+  },
+  "RktFlowerPower": {
+    "path": "Stellar Rocket/FlowerPower",
+    "sha256": "13afab5c66b504a6d21b38ce42d92298e434049a028a422b8eedb84fa9c99dc5",
+    "size": 226366
+  },
+  "RktGreenJelly": {
+    "path": "Stellar Rocket/GreenJelly",
+    "sha256": "b746877ab8deab8ed3e64607a1e0c908f60689baf35c8246240845b03decfc16",
+    "size": 376108
+  },
+  "RktGunship": {
+    "path": "Stellar Rocket/Gunship",
+    "sha256": "84e2f5951658c4b52a065e04ac4f710a72c3f7a67b750581545e67836d3fdecc",
+    "size": 240925
+  },
+  "RktHornet": {
+    "path": "Stellar Rocket/Hornet",
+    "sha256": "8fc5eea327bec7a1a92c5d89d018d053b07d22030079fd9f96b999e3bcd5c574",
+    "size": 308551
+  },
+  "RktJetBike": {
+    "path": "Stellar Rocket/JetBike",
+    "sha256": "53193c63543a6715c9a50ea746098a24755a05e993d63d08301ac2e0ea4bbf0a",
+    "size": 225079
+  },
+  "RktJewels": {
+    "path": "Stellar Rocket/Jewels",
+    "sha256": "3e5689d998677dd5b265508d13194ed5d4428d6bbedded44a86cd6c97c440083",
+    "size": 399240
+  },
+  "RktKnowledge": {
+    "path": "Stellar Rocket/Knowledge",
+    "sha256": "6b241da20d5c072e5e32ebbab5e547cc13e5c774a7ff48792cf9a82000b7a844",
+    "size": 211754
+  },
+  "RktLaika": {
+    "path": "Stellar Rocket/Laika",
+    "sha256": "a679286874a6810d7d9fb5718e24d3196a675ecd273287cb748a0cae909c3a13",
+    "size": 327689
+  },
+  "RktLavaLamp": {
+    "path": "Stellar Rocket/LavaLamp",
+    "sha256": "6e997685ee59c290b3d03e2cc63bd369105c8c6454e51b0df8e82a09d0aebaba",
+    "size": 306892
+  },
+  "RktLittleJourney": {
+    "path": "Stellar Rocket/LittleJourney",
+    "sha256": "4a28b91f263c024c313a26c4291d87b7ac34b3e2bcfb261b89869d3e1d22638b",
+    "size": 259914
+  },
+  "RktLollipop": {
+    "path": "Stellar Rocket/Lollipop",
+    "sha256": "63fde1da406867a9871bf48c9eb0a0eb0f4d3bc3ee3d0d86ff1ec77250377399",
+    "size": 313248
+  },
+  "RktMalfunction": {
+    "path": "Stellar Rocket/Malfunction",
+    "sha256": "4f5238fb371675187fd07054c9af5dc05a1731a215bbab8826b923da1e8a26d1",
+    "size": 332647
+  },
+  "RktMegaDeath": {
+    "path": "Stellar Rocket/MegaDeath",
+    "sha256": "8d8611a21c289ead33cdc04eef8d10766f7b26799d58bb75ed072260ffc30dc5",
+    "size": 329775
+  },
+  "RktMissionUranus": {
+    "path": "Stellar Rocket/MissionUranus",
+    "sha256": "3ec08ba4761367a359f69e8e1808227cd351a5f60369a9643be7fd4db350cf95",
+    "size": 497569
+  },
+  "RktNeonFuel": {
+    "path": "Stellar Rocket/NeonFuel",
+    "sha256": "9b9d1815dd7fa0d06762edd8d4dac6822529f9537495e9825cb2560f76ddb4b3",
+    "size": 483908
+  },
+  "RktNormandy": {
+    "path": "Stellar Rocket/Normandy",
+    "sha256": "8f5647b27917c454894f946a93caf4e6c7730d67ca3c482f795fd6ab4b6d7cab",
+    "size": 194562
+  },
+  "RktNostromo": {
+    "path": "Stellar Rocket/Nostromo",
+    "sha256": "88d9221cde720afa80d5589f90e7e8e405bf7ea2fceabec2ff50533423e7617f",
+    "size": 415963
+  },
+  "RktPencil": {
+    "path": "Stellar Rocket/Pencil",
+    "sha256": "1f2dd43893cac75ea17c6ad33bcbd676668955bf209be7c1ddc4a991ca806d39",
+    "size": 208426
+  },
+  "RktPepelatz": {
+    "path": "Stellar Rocket/Pepelatz",
+    "sha256": "4ef8cf8f39ab1d1db0493587719c7f31c56f1a01fedfcf04469d8b47918a8418",
+    "size": 174151
+  },
+  "RktPlanetExpress": {
+    "path": "Stellar Rocket/PlanetExpress",
+    "sha256": "cf5f9e1948dd9c29b890c417fa689b33bf6f99c4272e5def158cfe8c6992e15c",
+    "size": 258810
+  },
+  "RktPoliceBox": {
+    "path": "Stellar Rocket/PoliceBox",
+    "sha256": "0a15409f1e39caf27803c3543bc0bd0c296c64dd5d8ec4eb14c6af2974ee8d2c",
+    "size": 508484
+  },
+  "RktPopsicle": {
+    "path": "Stellar Rocket/Popsicle",
+    "sha256": "93639a93ffa509f8a2c54e50cbeace235b675de5ff48109390d0daf5ef99398e",
+    "size": 245751
+  },
+  "RktRocketPlush": {
+    "path": "Stellar Rocket/RocketPlush",
+    "sha256": "c5eeac3367841e09b959902136a494236803d02c9dc0c12ae6ba36458c635199",
+    "size": 346030
+  },
+  "RktRubySparkle": {
+    "path": "Stellar Rocket/RubySparkle",
+    "sha256": "48facda94e8d1583758d5007ee7cd0416d4a87a797010fb13d87743f947e6108",
+    "size": 346966
+  },
+  "RktSilverRide": {
+    "path": "Stellar Rocket/SilverRide",
+    "sha256": "b39ad202376c5fd55526901e3d9428806bce4a39f3e5c1258001b231e50f41c6",
+    "size": 397874
+  },
+  "RktSkyGhost": {
+    "path": "Stellar Rocket/SkyGhost",
+    "sha256": "728eba42a3ffb758c52c70fcf7eca7c8057af73eb89fd5a86e83d9fc7b5324ae",
+    "size": 343968
+  },
+  "RktSoapBubbles": {
+    "path": "Stellar Rocket/SoapBubbles",
+    "sha256": "567d3bd1fc92cafd67bc9367cf43ecde7c388146bffd9aff9ec44d7dc4d7a9b7",
+    "size": 465026
+  },
+  "RktSpaceBot": {
+    "path": "Stellar Rocket/SpaceBot",
+    "sha256": "737150ab9fc3cc7453d734ae3d668e326a573419a40a30806a1a5639f0876e78",
+    "size": 347613
+  },
+  "RktSpaceVeggie": {
+    "path": "Stellar Rocket/SpaceVeggie",
+    "sha256": "2b60cc118bf97facd85d2d74de729c3b0a144111fcb6ea1a5a5aeb0073b4a364",
+    "size": 202685
+  },
+  "RktSquirrel": {
+    "path": "Stellar Rocket/Squirrel",
+    "sha256": "cdfb7be9fc7ee33df22baec6e820115b8d5a068558205013c312239838cf663c",
+    "size": 382266
+  },
+  "RktSubmarine": {
+    "path": "Stellar Rocket/Submarine",
+    "sha256": "adf24df78458aaf227cedcf4ac392fac166ee4d845698343db5e6769594cc9b8",
+    "size": 174080
+  },
+  "RktTelegram": {
+    "path": "Stellar Rocket/Telegram",
+    "sha256": "e70e9adebc77f2b3d8e710d02d4414f0e4c1671d07b982866ad9a860702589e5",
+    "size": 402440
+  },
+  "RktToTheMoon": {
+    "path": "Stellar Rocket/ToTheMoon",
+    "sha256": "f065cf6a55b941d647d2c8d2650a85f4ec8322621a03abfaf68e65521fc37288",
+    "size": 356212
+  },
+  "RktUnicorn": {
+    "path": "Stellar Rocket/Unicorn",
+    "sha256": "eec782afd7cc5c85985e1889c13f9e8d3fbf6adfed380c07b0767dd43f41468b",
+    "size": 335274
+  },
+  "RktVintageToy": {
+    "path": "Stellar Rocket/VintageToy",
+    "sha256": "94b1cdc4b7091c74e6470d7cb7bdefb5d54cbe5f7bc50e11fec3c730cea13046",
+    "size": 347828
+  },
+  "RktWormGun": {
+    "path": "Stellar Rocket/WormGun",
+    "sha256": "60991e076a423073215b4b7ab2bbe6cd1513f41cf7d3869f59af1eb13dd0cd66",
+    "size": 348657
+  },
+  "CatCreeper": {
+    "path": "Scared Cat/Creeper",
+    "sha256": "52b493921caa431b6335ca7605f2482d781a0760f7ffbd658fd98db479099553",
+    "size": 42146
+  },
+  "CatGeckoCat": {
+    "path": "Scared Cat/GeckoCat",
+    "sha256": "5bf3c478fe850a87b434cf91c5ea277fa0393ac035b6b556cfdd673d9987d055",
+    "size": 53274
+  },
+  "CatMentos": {
+    "path": "Scared Cat/Mentos",
+    "sha256": "eae2721d2801082b16ffa91f474dd8feca8a35540c7612a73166ce9faddf2a96",
+    "size": 47927
+  },
+  "CatNebula": {
+    "path": "Scared Cat/Nebula",
+    "sha256": "f52b0ba78c19c2f3ac2a205e58425e6bf49a51b6d20ccd3515bc3c169791068b",
+    "size": 92957
+  },
+  "CatPepePaws": {
+    "path": "Scared Cat/PepePaws",
+    "sha256": "b0dd81427740f688925d72077a08ad9a8a82b8689c9e20ae7d81e8c17afa7ad8",
+    "size": 46595
+  },
+  "CatPurrrple": {
+    "path": "Scared Cat/Purrrple",
+    "sha256": "109c6fb45d3114eaa50ad4054fe448a80712235590343b111f463b4739d669a8",
+    "size": 55402
+  },
+  "CatVirus": {
+    "path": "Scared Cat/Virus",
+    "sha256": "7cb675a55055993574ac14f7cb294ac49f57ab1bf8b780a0a144577b493307c5",
+    "size": 61766
+  },
+  "CatWeedcat": {
+    "path": "Scared Cat/Weedcat",
+    "sha256": "26ecc4beaa6ec4841832a3958cfb0e32130fea58d8377ca1cc3447e227df4666",
+    "size": 55242
+  },
+  "MoonCarvedGold": {
+    "path": "Moon Pendant/CarvedGold",
+    "sha256": "29abf4fd303cbd11775edfb4bff132a7ad14de6d765c322623a7cdc0ce94c4b8",
+    "size": 171935
+  },
+  "MoonDiamondTear": {
+    "path": "Moon Pendant/DiamondTear",
+    "sha256": "49251e34ab2d614df84174e90c03eb79b99f5341d531a2269ca546469002a88b",
+    "size": 224547
+  },
+  "MoonFrozenLight": {
+    "path": "Moon Pendant/FrozenLight",
+    "sha256": "ea8c01239416c6e4ba5119be3803cac823aad91fad189215a4f90e957b738d59",
+    "size": 249434
+  },
+  "MoonGlassRainbow": {
+    "path": "Moon Pendant/GlassRainbow",
+    "sha256": "a5d318604ccd973dd9b109bee405fd3fe7cef91ac3bdcd9744feaca1bd8c6402",
+    "size": 235373
+  },
+  "MoonGoldenMoon": {
+    "path": "Moon Pendant/GoldenMoon",
+    "sha256": "ad6e3d2095801b582c1a580ce6a82f08f817e19a057c4106a946a3c0c9ed566d",
+    "size": 190196
+  },
+  "CapFunTime": {
+    "path": "Durov's Cap/FunTime",
+    "sha256": "1e4bf46d3643f72f36e2e8ba62caeff024802c8174e2237e6d6fa0fd55bf9dd6",
+    "size": 57271
+  },
+  "CapGoldrose": {
+    "path": "Durov's Cap/Goldrose",
+    "sha256": "16bb3622271e2c7551f8c6949928a78d4dbc55af8c6c24dd300eb2bae99d67a2",
+    "size": 54758
+  },
+  "CapJetspin": {
+    "path": "Durov's Cap/Jetspin",
+    "sha256": "6f1a70ce87985a30dbb3d9ff4c463e3c05ce49c5bbb1380e47a257e60afda981",
+    "size": 51214
+  },
+  "CapPinkPop": {
+    "path": "Durov's Cap/PinkPop",
+    "sha256": "e8bdb67fac188db7fcbae6ae0b0dea4818c47364c0fd1d0717952e8681bd2fbc",
+    "size": 55993
+  },
+  "CapPinkieCap": {
+    "path": "Durov's Cap/PinkieCap",
+    "sha256": "4ed120055e22ed5c06cb26f4b94df4b10803bf2fad1396691a6bda1efdba171a",
+    "size": 54378
+  },
+  "BearCowboy": {
+    "path": "Toy Bear/Cowboy",
+    "sha256": "67e99775bb3bd048e8a40a04358e6b72760f769cc3bfd898e08ea4c0bd025a91",
+    "size": 81124
+  },
+  "BearDarkKnight": {
+    "path": "Toy Bear/DarkKnight",
+    "sha256": "251430bc70ff37ddc7595908e83b9c203e1b06e094d51d07a5c011f45bdba946",
+    "size": 91049
+  },
+  "BearDiamond": {
+    "path": "Toy Bear/Diamond",
+    "sha256": "9a0d099b3327ebddbd0db00ca1c90e88b3b400a119e6607ed5c55164def6ab02",
+    "size": 113542
+  },
+  "BearDragonRuby": {
+    "path": "Toy Bear/DragonRuby",
+    "sha256": "688567e38ccb440c2320bf570d767bed41163ef4ceb9170de343fa1b3df59d5f",
+    "size": 121217
+  },
+  "BearGoldenCub": {
+    "path": "Toy Bear/GoldenCub",
+    "sha256": "4db83d1b104f9b8ed755fddf023e65cc88b69a9d4f4f7e5a35ef4a371f941d6a",
+    "size": 117340
+  },
+  "BearLittlePepe": {
+    "path": "Toy Bear/LittlePepe",
+    "sha256": "c726e902b647426138e9be70276ba99d6b8efd86b1a302e875b18799f8705c70",
+    "size": 57607
+  },
+  "BearLosMuertos": {
+    "path": "Toy Bear/LosMuertos",
+    "sha256": "169d70e374b9e79329462276d6b9562a536505dad49db6d2750298813f330684",
+    "size": 55734
+  },
+  "BearMatrix": {
+    "path": "Toy Bear/Matrix",
+    "sha256": "3cdd68bf6481f014276c9b19584cf2a3774540390dbf08415df374fb8d44112c",
+    "size": 69951
+  },
+  "BearNightCub": {
+    "path": "Toy Bear/NightCub",
+    "sha256": "82597f737bc81b46cf1a32ba7df04771657557b62e47b79fa11ddb448dedf97b",
+    "size": 42793
+  },
+  "BearPanda": {
+    "path": "Toy Bear/Panda",
+    "sha256": "0b550a12615c389a5aabb0d494054d82b22a3d8010a45e9a05da19f242f55113",
+    "size": 78387
+  },
+  "BearPinkDoodle": {
+    "path": "Toy Bear/PinkDoodle",
+    "sha256": "b01f5619fd6fb38c72d56ce36a39969e89875e18feff175eab2964bb3dc07b35",
+    "size": 44215
+  },
+  "BearTiger": {
+    "path": "Toy Bear/Tiger",
+    "sha256": "ce04a7b4f36b8aa33ce6364f8e4dcd1fd5f4a2b0f5e728543b36407d6f566a65",
+    "size": 93545
+  },
+  "BearWatermelon": {
+    "path": "Toy Bear/Watermelon",
+    "sha256": "3b15cf47b9ac77afea1b1fa6884fda0d25940106574d92dc900c310f967b381f",
+    "size": 90134
+  },
+  "PeachCaramelRed": {
+    "path": "Precious Peach/CaramelRed",
+    "sha256": "1ffcd028bfe412dfdda6ee92b72c06bda268dd4d3276b30fe05309297d11e877",
+    "size": 132274
+  },
+  "PeachIridescent": {
+    "path": "Precious Peach/Iridescent",
+    "sha256": "395259dce903837c74c141a7afa9a8823514d6ea45ae82e952d64119e1b62ec7",
+    "size": 117334
+  },
+  "PeachPurePeach": {
+    "path": "Precious Peach/PurePeach",
+    "sha256": "cc96b309b94348ecc6b4c30ddce1f6ae141c03fd52a4cf2ea7e1088a58767c1d",
+    "size": 119220
+  },
+  "CakeBirthday": {
+    "path": "Homemade Cake/Birthday",
+    "sha256": "d96c9db92811cdfa5c0808512d4b421d91f000f497cf100517f96b490d7bd952",
+    "size": 45223
+  },
+  "CakeChocolate": {
+    "path": "Homemade Cake/Chocolate",
+    "sha256": "029d87baa6d9004fb6c03247188bf354013d41d5870ce4dde71632486e64e4e5",
+    "size": 49814
+  },
+  "CakeOceanWave": {
+    "path": "Homemade Cake/OceanWave",
+    "sha256": "b6051c3c744be992e975f1adcb202858e904b24a6543462e4097fc0492e4115d",
+    "size": 49571
+  },
+  "SockCandyShop": {
+    "path": "Xmas Stocking/CandyShop",
+    "sha256": "cc5b0a857ad211d1f52f9cf543002913016c7b386d866c9454783645f5126f07",
+    "size": 95987
+  },
+  "SockCircus": {
+    "path": "Xmas Stocking/Circus",
+    "sha256": "64680d18a8f2e569b6091e241de2452850e7dac5b6bb2ab7df8e041c3e3b9363",
+    "size": 83155
+  },
+  "SockGoldMine": {
+    "path": "Xmas Stocking/GoldMine",
+    "sha256": "9e5ba4a41952b2a9b40eed39a48264a61ae6b6bd4cc8deefcf8ac8de4fe6cb7a",
+    "size": 109762
+  },
+  "SockKindergarten": {
+    "path": "Xmas Stocking/Kindergarten",
+    "sha256": "53390caf04bf1ab4076d53f1775228ef80c7065af5ff557c1314a1e92653c2aa",
+    "size": 101113
+  },
+  "RamenBrothPack": {
+    "path": "Instant Ramen/BrothPack",
+    "sha256": "6e3581c9a3147908cd9534dd0ff8259ca881796d473da6a1dddec036e7aeb26d",
+    "size": 280269
+  },
+  "SparkBrightFlare": {
+    "path": "Party Sparkler/BrightFlare",
+    "sha256": "09853763dfe66fb152209900269b3527aa986b3df816a9f0248f428ba7ca22d3",
+    "size": 89006
+  },
+  "SparkMidasParty": {
+    "path": "Party Sparkler/MidasParty",
+    "sha256": "aa467e1f3f672a234a2df226606130b7874b3b66e594b26b24cd7c5befc0fe19",
+    "size": 107398
+  },
+  "BroomTokyoTorch": {
+    "path": "Flying Broom/TokyoTorch",
+    "sha256": "ff4cf18e4b2238e9deaf0b69ac10e806c8e1295729f702842528383fa4343d85",
+    "size": 45720
+  },
+  "CandleRedMelter": {
+    "path": "Eternal Candle/RedMelter",
+    "sha256": "d949910e426a2b571a235eb329b954fb5e0e7ef2cfdba84ec9c7511600c21473",
+    "size": 53155
+  },
+  "CandleYellowGold": {
+    "path": "Eternal Candle/YellowGold",
+    "sha256": "863deef40ef24b0963846af1f24e28e38a7e7e0d09d2ca5fa3bb824413179b2f",
+    "size": 66349
+  },
+  "ChimpGoldenMonkey": {
+    "path": "Jolly Chimp/GoldenMonkey",
+    "sha256": "371786e63e8df4050e553b9090000740e6f00882c0f21ea302887bf68a56ba34",
+    "size": 362925
+  },
+  "BdayGoldenAge": {
+    "path": "B-Day Candle/GoldenAge",
+    "sha256": "7a3751f62bccf7d49b7cb87795911d8778709406ecf4bb7f92bf5d36ff14f929",
+    "size": 105582
+  },
+  "BdayGoldenHour": {
+    "path": "B-Day Candle/GoldenHour",
+    "sha256": "558351ddbe86f6910a0e1371c404e5d47f863ef72d0b260289b3e4a3c55d7cb0",
+    "size": 65286
+  },
+  "IceCucumber": {
+    "path": "Ice Cream/Cucumber",
+    "sha256": "a04e1d443bb80228596709f050cf9548d9221372a7fb76047b9089c6ae495857",
+    "size": 220750
+  },
+  "HatAlchemy": {
+    "path": "Witch Hat/Alchemy",
+    "sha256": "7817c4569a55cdf819e312f3306651da6fc21cebbd9090c2f2a1f7a2429e440f",
+    "size": 52417
+  },
+  "HatArctic": {
+    "path": "Witch Hat/Arctic",
+    "sha256": "c15f8f1f921a3917b5938b1ab0cab3fcca0a9eb882b5be45873a861e62726d5c",
+    "size": 74204
+  },
+  "HatBlackMagic": {
+    "path": "Witch Hat/BlackMagic",
+    "sha256": "9bb23b0442239a305755e22bdecdf977ee77241179d69f45e661657f0aa9a989",
+    "size": 38283
+  },
+  "HatCandelabra": {
+    "path": "Witch Hat/Candelabra",
+    "sha256": "219c60f3053a26909de007a1bcfd23db53cca4114ae8689d2cbae665f0427656",
+    "size": 75438
+  },
+  "HatDragonfruit": {
+    "path": "Witch Hat/Dragonfruit",
+    "sha256": "482379d66db0cf317252ad803365bdc9b568efa52e19b7f90eb0f6acaee2f949",
+    "size": 35874
+  },
+  "HatMadWizard": {
+    "path": "Witch Hat/MadWizard",
+    "sha256": "a9a29bde08b87ed2d984553674d9771cbf118ea6aa04220360368433d40a3791",
+    "size": 43017
+  },
+  "HatMerlin": {
+    "path": "Witch Hat/Merlin",
+    "sha256": "95307b5a208b45ecd4a77771a55710e9a663739362c5c6608c4d6bc5c2d9cf7e",
+    "size": 64752
+  },
+  "HatPhantom": {
+    "path": "Witch Hat/Phantom",
+    "sha256": "799195b643c4d8219a1a84a7a5ffbf8d0141e403f3f51c99b9f60432dd3a2f35",
+    "size": 67555
+  },
+  "HatPyromancy": {
+    "path": "Witch Hat/Pyromancy",
+    "sha256": "1caf0834aeba4943392cfe4c122ab8da49e01e147107d4632dfd4888e7562bfc",
+    "size": 38459
+  },
+  "HatRainbow": {
+    "path": "Witch Hat/Rainbow",
+    "sha256": "e450c576efce3a94eaeb9671331304cc39780b56b803ff83c202950ee2fbbb2f",
+    "size": 61618
+  },
+  "HatUltraviolet": {
+    "path": "Witch Hat/Ultraviolet",
+    "sha256": "55c316ea2a1dcd1ff93c1d77fa8f0c8818299f1217dfdb409b6c08529305ddbd",
+    "size": 42396
+  },
+  "CaneDesigner": {
+    "path": "Candy Cane/Designer",
+    "sha256": "3a54dc4998662a4b47e9cf984eaf17028d90c4d033cc823ec648e5c4015a29d8",
+    "size": 113022
+  },
+  "CaneGoldenJelly": {
+    "path": "Candy Cane/GoldenJelly",
+    "sha256": "ec8eeb8719d405d223a3a54fec316fc977e26ae193bdeff4e8b381d429b662ea",
+    "size": 100032
+  },
+  "CaneHologlow": {
+    "path": "Candy Cane/Hologlow",
+    "sha256": "5aa7aa305bac170288533644caf2acce3492c47f3c6e059e715d003c8489fb0f",
+    "size": 111458
+  },
+  "CaneIceblink": {
+    "path": "Candy Cane/Iceblink",
+    "sha256": "36ccecb5cf553c3ffe362bdbb7fb1cd99766ea878c9ac95d2d14bb7b41306a04",
+    "size": 101680
+  },
+  "CaneMythicCandy": {
+    "path": "Candy Cane/MythicCandy",
+    "sha256": "91c29f277ab994147c0b0bbc2158a42d144ab867f25eaba291f71db95786ce47",
+    "size": 98940
+  },
+  "CanePhantom": {
+    "path": "Candy Cane/Phantom",
+    "sha256": "51e479c241b3d7824d42e711fb3197bf4a4e01aa6b99930fc97f3fe09c49a658",
+    "size": 68979
+  },
+  "CanePinkMango": {
+    "path": "Candy Cane/PinkMango",
+    "sha256": "8ed9bebfa8f5f762c7a53bf22f4d31970530fcf524dfab0c7b7536f96b20142f",
+    "size": 98909
+  },
+  "RideBloodRuby": {
+    "path": "Low Rider/BloodRuby",
+    "sha256": "ba07d66a06811bba70132049de7253d4324a0c4004156cff2543a81d3485076d",
+    "size": 448516
+  },
+  "RideDeLorean": {
+    "path": "Low Rider/DeLorean",
+    "sha256": "c599eca389f1033b051311faf05f6585cfeaa0298dddb3c51f1ecdb702d877b9",
+    "size": 420957
+  },
+  "RideFirstClass": {
+    "path": "Low Rider/FirstClass",
+    "sha256": "22fa709ece6fb7e624fba28cb6dcf8b423910c2f948c94539641053cf25f8e61",
+    "size": 416643
+  },
+  "RideFlamingo": {
+    "path": "Low Rider/Flamingo",
+    "sha256": "9a14a4a9605d5a89c12c046924c36ad8b824b328ea2e4a57b283c24e90e6767e",
+    "size": 349738
+  },
+  "RideGoldRush": {
+    "path": "Low Rider/GoldRush",
+    "sha256": "07b5642692fddd0a950539dad162a13ab36a2cf91bd86f3e7f83038ee4e2074b",
+    "size": 441967
+  },
+  "RideGrasshopper": {
+    "path": "Low Rider/Grasshopper",
+    "sha256": "8895c50d7ebe17cb4275918e8409acb6745f4b24715a32ba77341ab927d51ce5",
+    "size": 326877
+  },
+  "RideMoneyRider": {
+    "path": "Low Rider/MoneyRider",
+    "sha256": "0df753caa35d32761c5c4f31ba4ee9256f6b7013affeeca1bc90dbf1ecdc6a9a",
+    "size": 331460
+  },
+  "RideNeonPhantom": {
+    "path": "Low Rider/NeonPhantom",
+    "sha256": "fc10bb710b8df475b57dda1e5db91d0e4aadf8057b7ef5ae9bc1f3b0e8cc93e6",
+    "size": 403447
+  },
+  "RideSilverAngel": {
+    "path": "Low Rider/SilverAngel",
+    "sha256": "30c2e5f286edd6ea07a2262a52500001035af6bfa385fed84cf81456dfc76219",
+    "size": 373585
   }
 }

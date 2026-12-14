@@ -1,6 +1,7 @@
 package dev.blagogram
 
-import android.net.Uri
+import android.graphics.Bitmap
+import kotlinx.coroutines.*
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
 import androidx.compose.foundation.*
@@ -325,8 +326,23 @@ fun Settings(vm: Model) {
     var visible by remember { mutableStateOf(p.b("visible")) }
     var contacts by remember { mutableStateOf(p.b("contacts_only")) }
     var accent by remember { mutableStateOf(p.s("accent") == "mint") }
-    var avatar by remember { mutableStateOf<Uri?>(null) }
-    val photo = rememberLauncherForActivityResult(OpenDocument()) { avatar = it }
+    var avatar by remember { mutableStateOf<Bitmap?>(null) }
+    var reading by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val photo = rememberLauncherForActivityResult(OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            reading = true
+            try {
+                avatar = prepareAvatar(vm.net.app.contentResolver, uri)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                vm.error = "Не удалось открыть фото. Попробуйте другое изображение из галереи."
+            } finally {
+                reading = false
+            }
+        }
+    }
     Scroll {
         Sheet {
             Note("Оформление")
@@ -338,19 +354,28 @@ fun Settings(vm: Model) {
             }
         }
         Sheet {
-            Face(vm, p, 66)
-            TextButton({ photo.launch(arrayOf("image/jpeg", "image/png", "image/webp")) }) {
-                Text(if (avatar == null) "Выбрать фото" else "Фото выбрано")
+            val preview = avatar
+            if (preview == null) Face(vm, p, 82)
+            else Image(preview.asImageBitmap(), "Новое фото", Modifier.size(82.dp).clip(CircleShape))
+            if (reading) LinearProgressIndicator(Modifier.fillMaxWidth())
+            Row {
+                TextButton({ photo.launch(arrayOf("image/*")) }, enabled = !reading && !vm.busy) {
+                    Text(if (preview == null) "Выбрать фото" else "Сменить фото")
+                }
+                if (preview != null) TextButton({ avatar = null }, enabled = !reading && !vm.busy) {
+                    Text("Отменить выбор")
+                }
             }
+            if (preview != null) Note("Нажмите «Сохранить», чтобы обновить аватар.")
             Input("Имя", name) { name = it.take(60) }
             Input("Статус", status) { status = it.take(60) }
             Input("О себе", bio, lines = 4) { bio = it.take(300) }
             SwitchLine("Показывать в общем поиске", visible) { visible = it }
             SwitchLine("Личные сообщения и звонки только от контактов", contacts) { contacts = it }
             if (p.b("premium")) SwitchLine("Мятный аватар ✦", accent) { accent = it }
-            Action(stringResource(R.string.save), name.isNotBlank() && !vm.busy) {
+            Action(stringResource(R.string.save), name.isNotBlank() && !vm.busy && !reading && !vm.frozen) {
                 vm.runAction {
-                    val path = avatar?.let { vm.net.upload(it).s("path") }
+                    val path = preview?.let { vm.net.uploadAvatar(it) }
                     vm.net.rpc(
                         "profile",
                         obj(
@@ -363,6 +388,11 @@ fun Settings(vm: Model) {
                             "accent" to if (accent) "mint" else "iris",
                         ),
                     )
+                    if (path != null) {
+                        val updated = vm.net.rpc("home")
+                        if (updated.optJSONObject("me")?.s("avatar") != path) throw ApiError("avatar")
+                        vm.home = updated
+                    }
                     vm.back()
                 }
             }

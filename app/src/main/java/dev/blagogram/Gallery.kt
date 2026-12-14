@@ -28,6 +28,65 @@ val designs =
         "Pumpkin" to "Plush Pepe · Pumpkin",
         "AquaPlush" to "Plush Pepe · Aqua Plush",
         "MidasPepe" to "Plush Pepe · Midas Pepe",
+        "TorchSolar" to "Факелы · Солнечный рубин",
+        "TorchFrost" to "Факелы · Ледяная искра",
+        "TorchDrake" to "Факелы · Дыхание дракона",
+        "TorchSkull" to "Факелы · Алый обсидиан",
+        "TorchMoon" to "Факелы · Лунная пыль",
+        "TorchHeart" to "Факелы · Крылья любви",
+        "PonyAster" to "Скакуны · Аметист",
+        "PonyPearl" to "Скакуны · Белое золото",
+        "PonyJade" to "Скакуны · Нефрит",
+        "RktAlienPizza" to "Stellar Rocket · Alien Pizza",
+        "RktAstroPeach" to "Stellar Rocket · Astro Peach",
+        "RktBabyCarrot" to "Stellar Rocket · Baby Carrot",
+        "RktBanana" to "Stellar Rocket · Banana",
+        "RktBitcoin" to "Stellar Rocket · Bitcoin",
+        "RktBlackWing" to "Stellar Rocket · Black Wing",
+        "RktCardboard" to "Stellar Rocket · Cardboard",
+        "RktCheckered" to "Stellar Rocket · Checkered",
+        "RktChrome" to "Stellar Rocket · Chrome",
+        "RktCleverBird" to "Stellar Rocket · Clever Bird",
+        "RktDoomsday" to "Stellar Rocket · Doomsday",
+        "RktFireworks" to "Stellar Rocket · Fireworks",
+        "RktFirstStep" to "Stellar Rocket · First Step",
+        "RktFishingCat" to "Stellar Rocket · Fishing Cat",
+        "RktFlowerPower" to "Stellar Rocket · Flower Power",
+        "RktGreenJelly" to "Stellar Rocket · Green Jelly",
+        "RktGunship" to "Stellar Rocket · Gunship",
+        "RktHornet" to "Stellar Rocket · Hornet",
+        "RktJetBike" to "Stellar Rocket · Jet Bike",
+        "RktJewels" to "Stellar Rocket · Jewels",
+        "RktKnowledge" to "Stellar Rocket · Knowledge",
+        "RktLaika" to "Stellar Rocket · Laika",
+        "RktLavaLamp" to "Stellar Rocket · Lava Lamp",
+        "RktLittleJourney" to "Stellar Rocket · Little Journey",
+        "RktLollipop" to "Stellar Rocket · Lollipop",
+        "RktMalfunction" to "Stellar Rocket · Malfunction",
+        "RktMegaDeath" to "Stellar Rocket · Mega Death",
+        "RktMissionUranus" to "Stellar Rocket · Mission Uranus",
+        "RktNeonFuel" to "Stellar Rocket · Neon Fuel",
+        "RktNormandy" to "Stellar Rocket · Normandy",
+        "RktNostromo" to "Stellar Rocket · Nostromo",
+        "RktPencil" to "Stellar Rocket · Pencil",
+        "RktPepelatz" to "Stellar Rocket · Pepelatz",
+        "RktPlanetExpress" to "Stellar Rocket · Planet Express",
+        "RktPoliceBox" to "Stellar Rocket · Police Box",
+        "RktPopsicle" to "Stellar Rocket · Popsicle",
+        "RktRocketPlush" to "Stellar Rocket · Rocket Plush",
+        "RktRubySparkle" to "Stellar Rocket · Ruby Sparkle",
+        "RktSilverRide" to "Stellar Rocket · Silver Ride",
+        "RktSkyGhost" to "Stellar Rocket · Sky Ghost",
+        "RktSoapBubbles" to "Stellar Rocket · Soap Bubbles",
+        "RktSpaceBot" to "Stellar Rocket · Space Bot",
+        "RktSpaceVeggie" to "Stellar Rocket · Space Veggie",
+        "RktSquirrel" to "Stellar Rocket · Squirrel",
+        "RktSubmarine" to "Stellar Rocket · Submarine",
+        "RktTelegram" to "Stellar Rocket · Telegram",
+        "RktToTheMoon" to "Stellar Rocket · To The Moon",
+        "RktUnicorn" to "Stellar Rocket · Unicorn",
+        "RktVintageToy" to "Stellar Rocket · Vintage Toy",
+        "RktWormGun" to "Stellar Rocket · Worm Gun",
         "Classic" to "Durov’s Cap · Classic",
         "Aurora" to "Durov’s Cap · Aurora",
         "Neon" to "Durov’s Cap · Neon",
@@ -81,6 +140,84 @@ val designs =
         "KittyCone" to "Рожки · Котёнок",
         "ChocoEyes" to "Рожки · Шокоглаз",
         "PartyGhost" to "Рожки · Привидение",
+        "CatCreeper" to "Scared Cat · Creeper",
+        "CatGeckoCat" to "Scared Cat · Gecko Cat",
+        "CatMentos" to "Scared Cat · Mentos",
+        "CatNebula" to "Scared Cat · Nebula",
+        "CatPepePaws" to "Scared Cat · Pepe Paws",
+        "CatPurrrple" to "Scared Cat · Purrrple",
+        "CatVirus" to "Scared Cat · Virus",
+        "CatWeedcat" to "Scared Cat · Weedcat",
+        "MoonCarvedGold" to "Moon Pendant · Carved Gold",
+        "MoonDiamondTear" to "Moon Pendant · Diamond Tear",
+        "MoonFrozenLight" to "Moon Pendant · Frozen Light",
+        "MoonGlassRainbow" to "Moon Pendant · Glass Rainbow",
+        "MoonGoldenMoon" to "Moon Pendant · Golden Moon",
+        "CapFunTime" to "Durov’s Cap · Fun Time",
+        "CapGoldrose" to "Durov’s Cap · Goldrose",
+        "CapJetspin" to "Durov’s Cap · Jetspin",
+        "CapPinkPop" to "Durov’s Cap · Pink Pop",
+        "CapPinkieCap" to "Durov’s Cap · Pinkie Cap",
+        "BearCowboy" to "Toy Bear · Cowboy",
+        "BearDarkKnight" to "Toy Bear · Dark Knight",
+        "BearDiamond" to "Toy Bear · Diamond",
+        "BearDragonRuby" to "Toy Bear · Dragon Ruby",
+        "BearGoldenCub" to "Toy Bear · Golden Cub",
+        "BearLittlePepe" to "Toy Bear · Little Pepe",
+        "BearLosMuertos" to "Toy Bear · Los Muertos",
+        "BearMatrix" to "Toy Bear · Matrix",
+        "BearNightCub" to "Toy Bear · Night Cub",
+        "BearPanda" to "Toy Bear · Panda",
+        "BearPinkDoodle" to "Toy Bear · Pink Doodle",
+        "BearTiger" to "Toy Bear · Tiger",
+        "BearWatermelon" to "Toy Bear · Watermelon",
+        "PeachCaramelRed" to "Precious Peach · Caramel Red",
+        "PeachIridescent" to "Precious Peach · Iridescent",
+        "PeachPurePeach" to "Precious Peach · Pure Peach",
+        "CakeBirthday" to "Homemade Cake · Birthday",
+        "CakeChocolate" to "Homemade Cake · Chocolate",
+        "CakeOceanWave" to "Homemade Cake · Ocean Wave",
+        "SockCandyShop" to "Xmas Stocking · Candy Shop",
+        "SockCircus" to "Xmas Stocking · Circus",
+        "SockGoldMine" to "Xmas Stocking · Gold Mine",
+        "SockKindergarten" to "Xmas Stocking · Kindergarten",
+        "RamenBrothPack" to "Instant Ramen · Broth Pack",
+        "SparkBrightFlare" to "Party Sparkler · Bright Flare",
+        "SparkMidasParty" to "Party Sparkler · Midas Party",
+        "BroomTokyoTorch" to "Flying Broom · Tokyo Torch",
+        "CandleRedMelter" to "Eternal Candle · Red Melter",
+        "CandleYellowGold" to "Eternal Candle · Yellow Gold",
+        "ChimpGoldenMonkey" to "Jolly Chimp · Golden Monkey",
+        "BdayGoldenAge" to "B-Day Candle · Golden Age",
+        "BdayGoldenHour" to "B-Day Candle · Golden Hour",
+        "IceCucumber" to "Ice Cream · Cucumber",
+        "HatAlchemy" to "Witch Hat · Alchemy",
+        "HatArctic" to "Witch Hat · Arctic",
+        "HatBlackMagic" to "Witch Hat · Black Magic",
+        "HatCandelabra" to "Witch Hat · Candelabra",
+        "HatDragonfruit" to "Witch Hat · Dragonfruit",
+        "HatMadWizard" to "Witch Hat · Mad Wizard",
+        "HatMerlin" to "Witch Hat · Merlin",
+        "HatPhantom" to "Witch Hat · Phantom",
+        "HatPyromancy" to "Witch Hat · Pyromancy",
+        "HatRainbow" to "Witch Hat · Rainbow",
+        "HatUltraviolet" to "Witch Hat · Ultraviolet",
+        "CaneDesigner" to "Candy Cane · Designer",
+        "CaneGoldenJelly" to "Candy Cane · Golden Jelly",
+        "CaneHologlow" to "Candy Cane · Hologlow",
+        "CaneIceblink" to "Candy Cane · Iceblink",
+        "CaneMythicCandy" to "Candy Cane · Mythic Candy",
+        "CanePhantom" to "Candy Cane · Phantom",
+        "CanePinkMango" to "Candy Cane · Pink Mango",
+        "RideBloodRuby" to "Low Rider · Blood Ruby",
+        "RideDeLorean" to "Low Rider · De Lorean",
+        "RideFirstClass" to "Low Rider · First Class",
+        "RideFlamingo" to "Low Rider · Flamingo",
+        "RideGoldRush" to "Low Rider · Gold Rush",
+        "RideGrasshopper" to "Low Rider · Grasshopper",
+        "RideMoneyRider" to "Low Rider · Money Rider",
+        "RideNeonPhantom" to "Low Rider · Neon Phantom",
+        "RideSilverAngel" to "Low Rider · Silver Angel",
     )
 val series = designs.keys.groupBy { designs.getValue(it).substringBefore(" · ") }
 private val localArt =
@@ -95,6 +232,17 @@ private val localArt =
         "ChocoEyes",
         "PartyGhost",
     )
+private val torchArt = listOf(
+    "TorchSolar",
+    "TorchFrost",
+    "TorchDrake",
+    "TorchSkull",
+    "TorchMoon",
+    "TorchHeart",
+    "PonyAster",
+    "PonyPearl",
+    "PonyJade",
+)
 val backdrops =
     linkedMapOf(
         "Black" to 0xFF171819,
@@ -122,18 +270,16 @@ private object Gallery {
     private val locks = Array(17) { kotlinx.coroutines.sync.Semaphore(1) }
     @Volatile private var manifest: Obj? = null
 
-    private var atlas: Bitmap? = null
+    private val atlases = mutableMapOf<String, Bitmap>()
 
     @Synchronized
-    private fun sprite(ctx: Context, index: Int): ImageBitmap {
-        val sheet =
-            atlas
-                ?: ctx.assets
-                    .open("gifts.webp")
-                    .use { requireNotNull(BitmapFactory.decodeStream(it)) }
-                    .also { atlas = it }
+    private fun sprite(ctx: Context, index: Int, name: String): ImageBitmap {
+        val sheet = atlases.getOrPut(name) {
+            ctx.assets.open(name).use { requireNotNull(BitmapFactory.decodeStream(it)) }
+        }
         val x = intArrayOf(0, 418, 832, 1254)
-        val y = intArrayOf(0, 410, 798, 1254)
+        val y = if (name == "torches.webp") intArrayOf(0, 414, 836, 1254)
+                else intArrayOf(0, 410, 798, 1254)
         val col = index % 3
         val row = index / 3
         return Bitmap.createBitmap(sheet, x[col], y[row], x[col + 1] - x[col], y[row + 1] - y[row])
@@ -148,7 +294,9 @@ private object Gallery {
                     return@withContext it
                 }
                 val cell = localArt.indexOf(key)
-                if (cell >= 0) return@withContext sprite(ctx, cell).also { bitmaps.put(key, it) }
+                if (cell >= 0) return@withContext sprite(ctx, cell, "gifts.webp").also { bitmaps.put(key, it) }
+                val torch = torchArt.indexOf(key)
+                if (torch >= 0) return@withContext sprite(ctx, torch, "torches.webp").also { bitmaps.put(key, it) }
                 val index =
                     manifest
                         ?: Obj(

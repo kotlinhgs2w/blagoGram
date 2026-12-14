@@ -138,8 +138,7 @@ fun Photo(vm: Model, path: String, modifier: Modifier) {
                     val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                     BitmapFactory.decodeFile(f.path, opts)
                     opts.inJustDecodeBounds = false
-                    while (maxOf(opts.outWidth, opts.outHeight) / opts.inSampleSize > 900) opts
-                        .inSampleSize *= 2
+                    opts.inSampleSize = photoSample(opts.outWidth, opts.outHeight, 900)
                     BitmapFactory.decodeFile(f.path, opts)?.asImageBitmap()
                 }
             }

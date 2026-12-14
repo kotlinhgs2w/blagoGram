@@ -300,19 +300,27 @@ class Network(val app: Context) {
                 }
                 out.toByteArray()
             }
-            val path =
-                http
-                    .newCall(
-                        request("/functions/v1/media", access())
-                            .post(bytes.toRequestBody(type.toMediaType()))
-                            .build()
-                    )
-                    .execute()
-                    .use {
-                        if (!it.isSuccessful) throw ApiError("file")
-                        Obj(it.body!!.string()).getString("path")
-                    }
-            obj("path" to path, "file" to filename)
+            obj("path" to sendMedia(bytes, type), "file" to filename)
+        }
+
+    private fun sendMedia(bytes: ByteArray, type: String): String {
+        val req = request("/functions/v1/media", access())
+            .post(bytes.toRequestBody(type.toMediaType()))
+            .build()
+        return http.newCall(req).execute().use {
+            if (!it.isSuccessful) throw ApiError(if (it.code == 429) "rate" else "file")
+            Obj(it.body!!.string()).getString("path")
+        }
+    }
+
+    suspend fun uploadAvatar(bitmap: android.graphics.Bitmap): String =
+        withContext(Dispatchers.IO) {
+            try {
+                sendMedia(bitmap.avatarBytes(), "image/jpeg")
+            } catch (e: ApiError) {
+                if (e.reason == "file") throw ApiError("avatar_upload")
+                throw e
+            }
         }
 
     suspend fun download(path: String): File =

@@ -4,6 +4,21 @@ declare a uuid; b uuid; z uuid; c uuid; m uuid; f text; x jsonb; rid uuid;
 begin
  z:=private.as_user('carol'); b:=private.as_user('bobby'); a:=private.as_user('alice');
  assert upload_permit()=a;
+ f:=a::text||'/'||gen_random_uuid();
+ insert into storage.objects(bucket_id,name,metadata) values('media',f,'{"size":2000,"mimetype":"image/jpeg"}');
+ x:=jsonb_build_object('name','Alice','status','','bio','','avatar',f,'visible',true,'contacts_only',false);
+ perform blago('profile',x);
+ assert blago('home')#>>'{me,avatar}'=f;
+ perform blago('profile',x-'avatar');
+ assert blago('home')#>>'{me,avatar}'=f;
+ perform private.as_user('bobby');
+ assert private.file_read(f);
+ assert blago('person',jsonb_build_object('id',a))->>'avatar'=f;
+ begin
+  perform blago('profile',x);
+  raise exception 'foreign avatar accepted';
+ exception when raise_exception then assert sqlerrm='avatar'; end;
+ perform private.as_user('alice');
  c:=(blago('dm','{"user":"bobby"}')->>'id')::uuid;
  f:=a::text||'/'||gen_random_uuid();
  insert into storage.objects(bucket_id,name,metadata) values('media',f,'{"size":2000,"mimetype":"image/png"}');

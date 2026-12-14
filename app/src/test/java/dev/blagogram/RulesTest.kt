@@ -51,6 +51,22 @@ class RulesTest {
     }
 
     @Test
+    fun samplingStartsAtOneAndBoundsLargePortraits() {
+        assertEquals(1, photoSample(800, 900, 900))
+        assertEquals(2, photoSample(691, 1536, 900))
+        assertEquals(4, photoSample(4032, 3024, 1536))
+        assertEquals(8, photoSample(6000, 8000, 1536))
+        assertThrows(IllegalArgumentException::class.java) { photoSample(-1, -1, 900) }
+    }
+
+    @Test
+    fun catalogSizes() {
+        assertEquals(194, designs.size)
+        assertEquals(6, series.getValue("Факелы").size)
+        assertEquals(50, series.getValue("Stellar Rocket").size)
+    }
+
+    @Test
     fun requestIds() {
         assertEquals(2000, (1..2000).map { nonce() }.toSet().size)
     }
