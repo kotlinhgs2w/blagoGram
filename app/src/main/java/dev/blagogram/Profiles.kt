@@ -3,11 +3,21 @@ package dev.blagogram
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
+import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.grid.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.*
 
 @Composable
 fun Contacts(vm: Model) {
@@ -31,55 +41,251 @@ fun Contacts(vm: Model) {
     }
 }
 
+fun formatCollectibleNumber(value: String): String {
+    val digits = value.filter { it in '0'..'9' }
+    if (!digits.startsWith("888")) return value
+    return (listOf("+888") + digits.drop(3).chunked(4)).joinToString(" ")
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Profile(vm: Model) {
     val own = vm.page == "Я" || vm.uid == vm.id
     val p = if (own) vm.me else vm.other
-    if (p.s("id") == "") {
+    if (p.s("id").isBlank()) {
         Note("Загрузка профиля…")
         return
     }
     val name = p.s("username")
     val id = obj("id" to p.s("id"))
+    val collection =
+        vm.other
+            .rows("collection")
+            .filter { it.s("uid") == p.s("id") && (own || it.b("displayed")) }
+            .sortedByDescending { it.b("displayed") }
+    val handles =
+        collection
+            .filter { it.s("kind") in listOf("number", "username") }
+            .sortedBy { it.s("kind") != "number" }
+    val gifts = collection.filterNot { it.s("kind") in listOf("number", "username") }
+    var selected by remember { mutableStateOf("") }
+    var details by remember { mutableStateOf(false) }
     var report by remember { mutableStateOf(false) }
-    Scroll {
-        Sheet {
-            Face(vm, p, 82)
-            Title(p.s("name") + if (p.b("premium")) " ✦" else "")
-            Note("@" + name + "   " + p.s("status"))
-            if (p.s("bio") != "") Text(p.s("bio"))
+    var publishedOnly by remember { mutableStateOf(false) }
+    val grid = if (publishedOnly) gifts.filter { it.b("displayed") } else gifts
+    val cover = gifts.firstOrNull { it.b("displayed") }
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(3),
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(Modifier.fillMaxWidth().clip(soft), contentAlignment = Alignment.Center) {
+                    Box(Modifier.matchParentSize()) {
+                        Backdrop(
+                            cover?.s("backdrop") ?: "Dark_Lilac",
+                            cover?.s("pattern") ?: "Star",
+                        )
+                        Box(
+                            Modifier.fillMaxSize()
+                                .background(
+                                    Brush.verticalGradient(
+                                        listOf(Color.Transparent, Color(0xD5090817))
+                                    )
+                                )
+                        )
+                    }
+                    Column(
+                        Modifier.padding(18.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Face(vm, p, 82)
+                        Text(
+                            p.s("name") + if (p.b("premium")) " ✦" else "",
+                            color = Color.White,
+                            fontSize = 23.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Text("@" + name, color = Color(0xFFE2DAFF))
+                        if (p.s("status").isNotBlank()) Text(p.s("status"), color = Color.White)
+                    }
+                }
+                if (handles.isNotEmpty() || p.s("bio").isNotBlank())
+                    Sheet {
+                        handles.forEach { handle ->
+                            val number = handle.s("kind") == "number"
+                            Row(
+                                Modifier.fillMaxWidth()
+                                    .clickable {
+                                        selected = handle.s("id")
+                                        details = false
+                                    }
+                                    .padding(vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        if (number) formatCollectibleNumber(handle.s("art"))
+                                        else itemName(handle),
+                                        color = MaterialTheme.colorScheme.primary,
+                                        fontSize = 19.sp,
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                    Note(if (number) "Коллекционный номер" else "Коллекционное имя")
+                                }
+                                if (own)
+                                    Switch(
+                                        checked = handle.b("displayed"),
+                                        enabled = !vm.busy,
+                                        onCheckedChange = {
+                                            vm.doOp("show", obj("item" to handle.s("id")))
+                                        },
+                                    )
+                                else Text("›", fontSize = 22.sp)
+                            }
+                        }
+                        if (own && handles.isNotEmpty())
+                            Note("Включённые номера и имена видны в профиле всем.")
+                        if (p.s("bio").isNotBlank()) {
+                            HorizontalDivider()
+                            Text(p.s("bio"))
+                            Note("О себе")
+                        }
+                    }
+                if (own) {
+                    if (p.b("owner")) OwnerBinding(vm)
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        FilledTonalButton({ vm.go("Blago") }, Modifier.weight(1f)) {
+                            Text(vm.home.s("balance") + " Blago")
+                        }
+                        OutlinedButton({ vm.go("Premium") }, Modifier.weight(1f)) {
+                            Text("Premium ✦")
+                        }
+                    }
+                } else {
+                    Action("Написать") { vm.create("dm", obj("user" to name)) }
+                    DialButtons(vm, p)
+                    Tile(if (p.b("contact")) "Убрать из контактов" else "Добавить в контакты") {
+                        vm.doOp("contact", id)
+                    }
+                    Tile("Перевести Blago") { vm.go("Blago", p) }
+                }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "Подарки · " + grid.size,
+                        Modifier.weight(1f),
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    TextButton({ vm.go("Коллекция", p) }) { Text("Коллекция ›") }
+                }
+                if (!vm.other.has("collection")) LinearProgressIndicator(Modifier.fillMaxWidth())
+                else {
+                    if (own && gifts.isNotEmpty()) {
+                        Chips(
+                            listOf("Все", "В профиле"),
+                            if (publishedOnly) "В профиле" else "Все",
+                        ) {
+                            publishedOnly = it == "В профиле"
+                        }
+                        Note(
+                            "Звездой отмечены подарки, которые видят гости. Нажмите на подарок, чтобы изменить показ."
+                        )
+                    }
+                    if (grid.isEmpty())
+                        Note(
+                            if (own && !publishedOnly) "Здесь появятся ваши подарки"
+                            else "В профиле пока нет подарков"
+                        )
+                }
+            }
         }
-        if (own) {
-            if (p.b("owner")) OwnerBinding(vm)
-            Banner(vm.home.s("balance") + " Blago", "МОЙ БАЛАНС")
-            Tile("Кошелёк", "Перевод и история операций", "→") { vm.go("Blago") }
-            Tile(
-                "Premium",
-                if (p.b("premium")) "Пробный период активен" else "Темы и расширенная коллекция",
-                "✦",
+        items(grid, key = { it.s("id") }) { gift ->
+            Box(
+                Modifier.fillMaxWidth()
+                    .aspectRatio(1f)
+                    .clip(soft)
+                    .clickable {
+                        selected = gift.s("id")
+                        details = true
+                    }
+                    .semantics {
+                        contentDescription =
+                            itemName(gift) + if (gift.b("displayed")) ", в профиле" else ", скрыт"
+                    }
             ) {
-                vm.go("Premium")
+                Art(gift, square = true)
+                if (own && gift.b("displayed"))
+                    Text(
+                        "★",
+                        Modifier.align(Alignment.TopStart)
+                            .padding(5.dp)
+                            .background(Color(0xAA151323), CircleShape)
+                            .padding(horizontal = 5.dp, vertical = 2.dp),
+                        color = Color.White,
+                        fontSize = 11.sp,
+                    )
             }
-            Tile("Изменить профиль", "Фото, описание, приватность") { vm.go("Настройки") }
-        } else {
-            Action("Написать") { vm.create("dm", obj("user" to name)) }
-            DialButtons(vm, p)
-            Tile(if (p.b("contact")) "Убрать из контактов" else "Добавить в контакты") {
-                vm.doOp("contact", id)
-            }
-            Tile("Перевести Blago") { vm.go("Blago", p) }
         }
-        Tile("Коллекция", if (own) "Подарки, имена и номера" else "Выставлено в профиле", "→") {
-            vm.go("Коллекция", p)
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            if (own) TextButton({ vm.go("Настройки") }) { Text("Изменить профиль") }
+            else TextButton({ report = true }) { Text("Пожаловаться") }
         }
-        if (!own) TextButton({ report = true }) { Text("Пожаловаться") }
     }
+    collection
+        .firstOrNull { it.s("id") == selected }
+        ?.let { item ->
+            if (details) ItemDialog(vm, item) { selected = "" }
+            else
+                ModalBottomSheet(onDismissRequest = { selected = "" }) {
+                    val clipboard = LocalClipboardManager.current
+                    val number = item.s("kind") == "number"
+                    val raw = itemName(item)
+                    Column(
+                        Modifier.fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
+                            .padding(20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Face(vm, p, 56)
+                        Title(if (number) formatCollectibleNumber(raw) else raw)
+                        Note(
+                            (if (number) "Коллекционный номер" else "Коллекционное имя") +
+                                " · @" +
+                                name
+                        )
+                        if (own)
+                            Action(
+                                if (item.b("displayed")) "Скрыть из профиля"
+                                else "Показать в профиле",
+                                !vm.busy,
+                            ) {
+                                vm.doOp("show", obj("item" to selected)) { selected = "" }
+                            }
+                        Action("Подробнее") { details = true }
+                        TextButton({
+                            clipboard.setText(AnnotatedString(raw))
+                            selected = ""
+                        }) {
+                            Text(if (number) "Копировать номер" else "Копировать имя")
+                        }
+                    }
+                }
+        }
     if (report)
         DialogBox("Жалоба", { report = false }) {
             var reason by remember { mutableStateOf("") }
             Input("Причина", reason, lines = 4) { reason = it.take(500) }
             Action("Отправить", reason.isNotBlank()) {
-                vm.doOp("report", id.put("body", reason)) { report = false }
+                vm.doOp("report", obj("id" to p.s("id"), "body" to reason)) { report = false }
             }
         }
 }

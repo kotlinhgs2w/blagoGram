@@ -5,6 +5,13 @@ import org.junit.Test
 
 class RulesTest {
     @Test
+    fun collectibleNumbersKeepLeadingZeros() {
+        assertEquals("+888 0404 0888", formatCollectibleNumber("+88804040888"))
+        assertEquals("+888 0000 1234 5678", formatCollectibleNumber("+888000012345678"))
+        assertEquals("+888", formatCollectibleNumber("+888"))
+    }
+
+    @Test
     fun amounts() {
         listOf("", "0", "-1", "1.5", "1000000001", "99999999999999999999999").forEach {
             assertNull(amount(it))

@@ -109,8 +109,15 @@ class ApiError(val reason: String) : Exception(reason)
 class Network(val app: Context) {
     val vault = Vault(app)
     val prefs = app.getSharedPreferences("config", 0)
-    var url = prefs.getString("url", BuildConfig.SUPABASE_URL)!!.trimEnd('/')
-    var key = prefs.getString("key", BuildConfig.SUPABASE_PUBLISHABLE_KEY)!!
+    // Optional public settings added when packaging a server-specific debug APK.
+    private val defaults = if (BuildConfig.DEBUG && BuildConfig.SUPABASE_URL.isEmpty()) {
+        runCatching {
+            app.assets.open("connection.json").bufferedReader().use { Obj(it.readText()) }
+                .takeIf { validProject(it.s("url"), it.s("key")) }
+        }.getOrNull()
+    } else null
+    var url = prefs.getString("url", defaults?.s("url") ?: BuildConfig.SUPABASE_URL)!!.trimEnd('/')
+    var key = prefs.getString("key", defaults?.s("key") ?: BuildConfig.SUPABASE_PUBLISHABLE_KEY)!!
     private val http = OkHttpClient.Builder().followRedirects(false).build()
     @Volatile var session = Obj(vault.read("session").ifBlank { "{}" })
     val uid

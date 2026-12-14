@@ -1,6 +1,6 @@
 -- Run after scenarios and permissions. Uses only throwaway accounts.
 do $$
-declare a uuid; b uuid; z uuid; c uuid; req jsonb; i uuid; before_balance bigint; activity jsonb; op text;
+declare a uuid; b uuid; z uuid; c uuid; req jsonb; i uuid; number_id uuid; before_balance bigint; activity jsonb; op text;
 begin
  z:=(select id from profiles where username='carol');
  b:=private.as_user('bobby'); a:=private.as_user('alice');
@@ -20,7 +20,7 @@ begin
  assert (select uid from collectible_owners where item=i)=b;
  assert (select creator from collectible_items where id=i)=a;
  perform blago('grantName',req||jsonb_build_object('value','@ruby','nonce',gen_random_uuid()));
- perform blago('grantNumber',req||jsonb_build_object('value','+888 777 00','nonce',gen_random_uuid()));
+ number_id:=(blago('grantNumber',req||jsonb_build_object('value','+888 777 00','nonce',gen_random_uuid()))->>'item')::uuid;
  begin perform blago('grantNumber',req||jsonb_build_object('value','88877700','nonce',gen_random_uuid()));raise exception 'duplicate';exception when raise_exception then assert sqlerrm='taken';end;
  assert blago('people','{"q":"+88877700"}')#>>'{rows,0,username}'='bobby';
  assert jsonb_array_length(blago('ownerLog')->'rows')=4;
@@ -28,6 +28,25 @@ begin
  perform private.as_user('bobby');
  assert blago('home')#>>'{me,owner}'='false';
  assert jsonb_array_length(blago('home')->'gifts')=3;
+ -- A private profile collection is visible to its owner. Guests only see displayed items.
+ activity:=blago('market',jsonb_build_object('id',b));
+ assert activity->'rows' @> jsonb_build_array(jsonb_build_object('id',number_id,'displayed',false));
+ perform private.as_user('alice');
+ assert not coalesce((blago('market',jsonb_build_object('id',b))->'rows') @> jsonb_build_array(jsonb_build_object('id',number_id)),false);
+ perform private.as_user('bobby');
+ perform blago('show',jsonb_build_object('item',number_id,'nonce',gen_random_uuid()));
+ perform blago('show',jsonb_build_object('item',i,'nonce',gen_random_uuid()));
+ perform private.as_user('alice');
+ activity:=blago('market',jsonb_build_object('id',b));
+ assert activity->'rows' @> jsonb_build_array(jsonb_build_object('id',number_id,'displayed',true,'art','+88877700'),jsonb_build_object('id',i,'displayed',true));
+ begin perform blago('show',jsonb_build_object('item',number_id,'nonce',gen_random_uuid()));raise exception 'foreign toggle';exception when raise_exception then assert sqlerrm='owner';end;
+ perform private.as_user('bobby');
+ perform blago('show',jsonb_build_object('item',number_id,'nonce',gen_random_uuid()));
+ perform private.as_user('alice');
+ activity:=blago('market',jsonb_build_object('id',b));
+ assert not (activity->'rows' @> jsonb_build_array(jsonb_build_object('id',number_id)));
+ assert activity->'rows' @> jsonb_build_array(jsonb_build_object('id',i));
+ perform private.as_user('bobby');
  foreach op in array array['ownerLookup','ownerLog','freeze','unfreeze','grantItem','grantBlago','grantNumber','grantName'] loop
   begin perform blago(op,req);raise exception 'foreign admin';exception when raise_exception then assert sqlerrm='denied';end;
  end loop;

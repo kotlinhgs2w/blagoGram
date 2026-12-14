@@ -165,16 +165,16 @@ fun Backdrop(bg: String, pattern: String, chat: Boolean = false) {
 }
 
 @Composable
-fun Art(i: Obj, large: Boolean = false) {
+fun Art(i: Obj, large: Boolean = false, square: Boolean = false) {
     val code = i.s("art")
     val model = code in designs
     val pic = if (model) imageLayer(code) else null
     Box(
-        Modifier.fillMaxWidth().height(if (large) 214.dp else 144.dp).clip(soft),
+        (if (square) Modifier.fillMaxSize() else Modifier.fillMaxWidth().height(if (large) 214.dp else 144.dp)).clip(soft),
         contentAlignment = Alignment.Center,
     ) {
         Backdrop(i.s("backdrop").ifEmpty { "Onyx_Black" }, i.s("pattern").ifEmpty { "Star" })
-        if (pic != null) Image(pic, designs[code], Modifier.fillMaxSize(.88f))
+        if (pic != null) Image(pic, designs[code], Modifier.fillMaxSize(if (square) .79f else .88f))
         else if (model)
             Text(
                 designs.getValue(code).replace(" · ", "\n"),
@@ -199,7 +199,7 @@ fun Art(i: Obj, large: Boolean = false) {
         if (i.s("edition") != "")
             Text(
                 "#" + i.s("edition"),
-                Modifier.align(Alignment.TopEnd).padding(10.dp),
+                Modifier.align(Alignment.TopEnd).padding(6.dp).background(Color(0x99000000),soft).padding(horizontal=5.dp,vertical=1.dp),
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White,

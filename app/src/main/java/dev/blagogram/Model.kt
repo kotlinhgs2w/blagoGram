@@ -267,7 +267,12 @@ class Model(app: Application) : AndroidViewModel(app) {
                         )
                     "Управление" -> net.rpc("ownerLog")
                     "Контакты" -> net.rpc("people", param)
-                    "Профиль" -> net.rpc("person", param)
+                    "Я", "Профиль" -> {
+                        val profileId = if (dest == "Я") user else key
+                        val profile = if (profileId == user) Obj() else net.rpc("person", param)
+                        val owned = net.rpc("market", obj("id" to profileId, "q" to ""))
+                        profile.put("collection", owned.optJSONArray("rows") ?: JSONArray())
+                    }
                     "Маркет",
                     "Коллекция" -> net.rpc("market", param)
                     "Blago" -> net.rpc("ledger")
