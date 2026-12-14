@@ -62,6 +62,8 @@ class Push : FirebaseMessagingService() {
             when (message.data["kind"]) {
                 "call" -> "Входящий звонок"
                 "message" -> "Новое сообщение"
+                "freeze" -> "Включён режим чтения"
+                "unfreeze" -> "Заморозка снята"
                 "gift" -> "Вам отправили подарок"
                 else -> "Обновление кошелька"
             }

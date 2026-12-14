@@ -44,14 +44,15 @@ fun Chats(vm: Model) {
         item {
             Input("Поиск по чатам", search) { search = it }
             Chips(listOf("Все", "Группы", "Каналы", "Архив"), filter) { filter = it }
-            Action("＋  Начать общение") { mode = "Личный" }
+            if (!vm.frozen) Action("＋  Начать общение") { mode = "Личный" }
         }
         if (chats.isEmpty())
             item {
                 Sheet {
                     Title(if (vm.me.length() == 0) "Подключение…" else "Здесь пока тихо")
-                    Text("Найдите собеседника по имени пользователя или создайте группу.")
-                    TextButton({ vm.go("Контакты") }) { Text("Найти людей") }
+                    if (!vm.frozen)
+                        Text("Найдите собеседника по имени пользователя или создайте группу.")
+                    if (!vm.frozen) TextButton({ vm.go("Контакты") }) { Text("Найти людей") }
                 }
             }
         items(chats, { it.s("id") }) { c ->
@@ -100,7 +101,7 @@ fun Chats(vm: Model) {
 fun Room(vm: Model) {
     val c = vm.target
     val owner = c.s("creator") == vm.uid
-    val write = c.s("kind") != "channel" || owner
+    val write = !vm.frozen && (c.s("kind") != "channel" || owner)
     val chat = vm.id
     val key = "draft/" + vm.uid + "/" + chat
     var draft by remember { mutableStateOf(vm.net.vault.read(key)) }
@@ -128,7 +129,7 @@ fun Room(vm: Model) {
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton({ vm.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Назад") }
-            Column(Modifier.weight(1f).clickable { menu = true }) {
+            Column(Modifier.weight(1f).clickable(enabled = !vm.frozen) { menu = true }) {
                 Text(c.s("title"), fontWeight = FontWeight.Bold, maxLines = 1)
                 val typing = vm.room.s("typing")
                 Note(
@@ -147,100 +148,104 @@ fun Room(vm: Model) {
             }) {
                 Icon(Icons.Default.Search, stringResource(R.string.search))
             }
-            IconButton({ menu = true }) { Icon(Icons.Default.MoreVert, "Действия") }
+            if (!vm.frozen) IconButton({ menu = true }) { Icon(Icons.Default.MoreVert, "Действия") }
         }
         if (searching) Input("Поиск в переписке", vm.query) { vm.search(it) }
         if (vm.room.s("pins") != "")
             Text("◆ " + vm.room.s("pins"), Modifier.padding(10.dp), maxLines = 2)
-        LazyColumn(
-            Modifier.weight(1f).fillMaxWidth(),
-            state = list,
-            contentPadding = PaddingValues(12.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            item {
-                if (messages.size == 75)
-                    TextButton({
-                        vm.before = messages.first().s("created_at")
-                        vm.refresh()
-                    }) {
-                        Text("Ранее")
-                    }
-                if (vm.before != "")
-                    TextButton({
-                        vm.before = ""
-                        vm.refresh()
-                    }) {
-                        Text("К последним")
-                    }
-            }
-            items(messages, { it.s("id") }) { m ->
-                val mine = m.s("sender") == vm.uid
-                val color =
-                    if (mine) MaterialTheme.colorScheme.primaryContainer
-                    else MaterialTheme.colorScheme.surface
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start,
-                ) {
-                    Column(
-                        Modifier.widthIn(max = 300.dp)
-                            .clip(
-                                RoundedCornerShape(
-                                    18.dp,
-                                    18.dp,
-                                    if (mine) 4.dp else 18.dp,
-                                    if (mine) 18.dp else 4.dp,
-                                )
-                            )
-                            .background(color)
-                            .clickable { selected = m }
-                            .padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            if (vm.wallpaper != "") Backdrop(vm.wallpaper, vm.motif, true)
+            LazyColumn(
+                Modifier.fillMaxSize(),
+                state = list,
+                contentPadding = PaddingValues(12.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                item {
+                    if (messages.size == 75)
+                        TextButton({
+                            vm.before = messages.first().s("created_at")
+                            vm.refresh()
+                        }) {
+                            Text("Ранее")
+                        }
+                    if (vm.before != "")
+                        TextButton({
+                            vm.before = ""
+                            vm.refresh()
+                        }) {
+                            Text("К последним")
+                        }
+                }
+                items(messages, { it.s("id") }) { m ->
+                    val mine = m.s("sender") == vm.uid
+                    val color =
+                        if (mine) MaterialTheme.colorScheme.primaryContainer
+                        else MaterialTheme.colorScheme.surface
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start,
                     ) {
-                        if (!mine)
-                            Text(
-                                m.s("name"),
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.Bold,
-                                modifier =
-                                    Modifier.clickable {
-                                        vm.go("Профиль", obj("id" to m.s("sender")))
-                                    },
+                        Column(
+                            Modifier.widthIn(max = 300.dp)
+                                .clip(
+                                    RoundedCornerShape(
+                                        18.dp,
+                                        18.dp,
+                                        if (mine) 4.dp else 18.dp,
+                                        if (mine) 18.dp else 4.dp,
+                                    )
+                                )
+                                .background(color)
+                                .clickable(enabled = !vm.frozen) { selected = m }
+                                .padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            if (!mine)
+                                Text(
+                                    m.s("name"),
+                                    color = MaterialTheme.colorScheme.primary,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier =
+                                        Modifier.clickable(enabled = !vm.frozen) {
+                                            vm.go("Профиль", obj("id" to m.s("sender")))
+                                        },
+                                )
+                            if (m.b("forwarded")) Note("Переслано")
+                            if (m.s("reply") != "")
+                                Note("↳ " + m.s("quote").ifEmpty { "Сообщение" })
+                            if (m.s("mime").startsWith("image/"))
+                                Photo(
+                                    vm,
+                                    m.s("path"),
+                                    Modifier.size(200.dp).clip(soft).clickable { vm.openFile(m) },
+                                )
+                            if (m.s("path") != "")
+                                TextButton({ vm.openFile(m) }) { Text("↗ " + m.s("filename")) }
+                            if (m.s("body") != "") Text(m.s("body"))
+                            if (m.s("reactions") != "") Text(m.s("reactions"))
+                            val delivery =
+                                when {
+                                    !mine -> ""
+                                    m.optInt("reads") > 0 -> " · прочитано"
+                                    m.optInt("delivered") > 0 -> " · доставлено"
+                                    else -> " ✓"
+                                }
+                            Note(
+                                (if (m.b("edited")) "изм. " else "") +
+                                    stamp(m.s("created_at")) +
+                                    delivery
                             )
-                        if (m.b("forwarded")) Note("Переслано")
-                        if (m.s("reply") != "") Note("↳ " + m.s("quote").ifEmpty { "Сообщение" })
-                        if (m.s("mime").startsWith("image/"))
-                            Photo(
-                                vm,
-                                m.s("path"),
-                                Modifier.size(200.dp).clip(soft).clickable { vm.openFile(m) },
-                            )
-                        if (m.s("path") != "")
-                            TextButton({ vm.openFile(m) }) { Text("↗ " + m.s("filename")) }
-                        if (m.s("body") != "") Text(m.s("body"))
-                        if (m.s("reactions") != "") Text(m.s("reactions"))
-                        val delivery =
-                            when {
-                                !mine -> ""
-                                m.optInt("reads") > 0 -> " · прочитано"
-                                m.optInt("delivered") > 0 -> " · доставлено"
-                                else -> " ✓"
-                            }
-                        Note(
-                            (if (m.b("edited")) "изм. " else "") +
-                                stamp(m.s("created_at")) +
-                                delivery
-                        )
+                        }
                     }
                 }
-            }
-            items(vm.out.filter { it.s("chat") == chat }) { item ->
-                Sheet {
-                    Note("В очереди · " + item.s("body").ifEmpty { item.s("file") })
-                    Row {
-                        TextButton({ vm.refresh() }) { Text("Повторить") }
-                        TextButton({ vm.discard(item) }) { Text("Убрать") }
+                items(vm.out.filter { it.s("chat") == chat }) { item ->
+                    Sheet {
+                        Note("В очереди · " + item.s("body").ifEmpty { item.s("file") })
+                        Row {
+                            TextButton({ vm.refresh() }) { Text("Повторить") }
+                            TextButton({ vm.discard(item) }) { Text("Убрать") }
+                        }
                     }
                 }
             }
@@ -304,6 +309,7 @@ fun Room(vm: Model) {
             }
         }
     }
+    if (vm.frozen) return
     if (menu)
         DialogBox(c.s("title"), { menu = false }) {
             if (c.s("peer_id") != "")

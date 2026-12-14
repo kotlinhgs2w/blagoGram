@@ -1,0 +1,152 @@
+{
+  "EmeraldPlush": {
+    "path": "Plush Pepe/EmeraldPlush",
+    "sha256": "55d741fac4db36988d00dd835611080ef2b3ef4f2465f7a1145965b73962ca12",
+    "size": 107899
+  },
+  "Pumpkin": {
+    "path": "Plush Pepe/Pumpkin",
+    "sha256": "8b335f1e1eeca22793232d31872754e7fdc0a67d2cc3157542d5b67e188f9492",
+    "size": 91157
+  },
+  "AquaPlush": {
+    "path": "Plush Pepe/AquaPlush",
+    "sha256": "ba0d853a935a7e5663b31a4c11453a3e10025a1e5480beebc3f01e885083e4d3",
+    "size": 107957
+  },
+  "MidasPepe": {
+    "path": "Plush Pepe/MidasPepe",
+    "sha256": "fd778dbd7a440dc035f10a1af29798026c1454f08996436de13d26ba2e76e879",
+    "size": 117231
+  },
+  "Classic": {
+    "path": "Durov's Cap/Classic",
+    "sha256": "bf9d8966aee717dcb1a1b56025e11cb3d94d4a6fe44a3635d05b2c75e1a39de6",
+    "size": 45566
+  },
+  "Aurora": {
+    "path": "Durov's Cap/Aurora",
+    "sha256": "ab167a86eb7552571f87c6e3e2910db705ec3c9677c7689ffec0753109a75bb5",
+    "size": 57519
+  },
+  "Neon": {
+    "path": "Durov's Cap/Neon",
+    "sha256": "a6523860e85d066222ddf266d59d0ac38d218935689e9fb822227f8fb1d37913",
+    "size": 62666
+  },
+  "Shadow": {
+    "path": "Durov's Cap/Shadow",
+    "sha256": "b701a917a0e7235f35cfe20b79f178f3b8885a835810f8b967f4733a388e72b6",
+    "size": 110027
+  },
+  "AzureGem": {
+    "path": "Heart Locket/AzureGem",
+    "sha256": "1c017d6ace7fa6898b0dfb4b777c0fc0ce137eb78a23afb4e2074cd31e58b9de",
+    "size": 365204
+  },
+  "999Karat": {
+    "path": "Precious Peach/999Karat",
+    "sha256": "be206ba3148552aaa931e81c73f5788aeedc3842554b43aad8e52ec84a0c9187",
+    "size": 146576
+  },
+  "BlueLagoon": {
+    "path": "Magic Potion/BlueLagoon",
+    "sha256": "8d0c226e390b7328f34b7f86149949a8dac27467de7ca27a91eab704586b2f82",
+    "size": 65120
+  },
+  "AquaAtoll": {
+    "path": "Loot Bag/AquaAtoll",
+    "sha256": "455837f4bd01d74da4527fb54d28cb6498cafde3b5fd12b1b98135f1dcd78354",
+    "size": 73057
+  },
+  "Black": {
+    "path": "backdrops/Black",
+    "sha256": "5a11ba1f53ac9580adc914390367de69c8c8bc37df05924ca0c4ea7779c590fd",
+    "size": 27134
+  },
+  "Onyx_Black": {
+    "path": "backdrops/Onyx_Black",
+    "sha256": "da487be76472447d69c21cd8924450250958b0f97fa73a8424f875139db91e9b",
+    "size": 14422
+  },
+  "Midnight_Blue": {
+    "path": "backdrops/Midnight_Blue",
+    "sha256": "e787aaec64ee19169d8fb375650456278c2fa1237678e4d543d0c55f7aaad19e",
+    "size": 39769
+  },
+  "Dark_Lilac": {
+    "path": "backdrops/Dark_Lilac",
+    "sha256": "898dbd699260370f7d87a562c4987c0f54f3902f20f49c6f7f0a5025044dce9e",
+    "size": 38074
+  },
+  "Gunmetal": {
+    "path": "backdrops/Gunmetal",
+    "sha256": "4b234a5ff5b8b2aac6e8eb0459f9015f2b6f5262fd7780b0ca53aba8ef57a6cb",
+    "size": 32486
+  },
+  "Emerald": {
+    "path": "backdrops/Emerald",
+    "sha256": "9d16940474062c1e08d460cf303868d40c20d47e0d5e74fc9eb3e5ae33c22207",
+    "size": 31316
+  },
+  "Sapphire": {
+    "path": "backdrops/Sapphire",
+    "sha256": "411c4e2382b91cc7aa5d7f18b7713762a8d7ae87376ee8e92a93ac96db3d477c",
+    "size": 19944
+  },
+  "Burgundy": {
+    "path": "backdrops/Burgundy",
+    "sha256": "932b97a36cb56442aadacd00eefbbe58757ee246e8708c4610ba9dc54bc0cbf0",
+    "size": 35949
+  },
+  "Cyberpunk": {
+    "path": "backdrops/Cyberpunk",
+    "sha256": "baa9472431e8f675ed0edb38089265f942bd6b69a5a32d50866877aa290073bd",
+    "size": 24093
+  },
+  "Pure_Gold": {
+    "path": "backdrops/Pure_Gold",
+    "sha256": "af5a56243f1830bb22b7c5470e1e8d6ca5fcdd36b01d859f8a2a54b608d287a4",
+    "size": 35990
+  },
+  "Crown": {
+    "path": "symbols/Crown",
+    "sha256": "15da8e95f29cf530b1225a0243b7010c5a2a2694958e2bce6cc2b6f656e1a756",
+    "size": 17166
+  },
+  "Diamond": {
+    "path": "symbols/Diamond",
+    "sha256": "78683a462825e34ed807c59b8d62d1997faf2d2a74ca55c75c586530f33ddeb7",
+    "size": 15732
+  },
+  "Planet": {
+    "path": "symbols/Planet",
+    "sha256": "523950a1ab0dd894d906183a2de4597cc62ceb2e0607c35a0c966a9328509012",
+    "size": 21030
+  },
+  "Star": {
+    "path": "symbols/Star",
+    "sha256": "72d5bee3ba74bb19f54be1a8a9d34a6859725e8051fc3b2eeddf3d60703e96f8",
+    "size": 14086
+  },
+  "Sparks": {
+    "path": "symbols/Sparks",
+    "sha256": "d6757ba724e24f46482f0f95e571c448c7d52d17b1e4a6354ef791a04697d14e",
+    "size": 17290
+  },
+  "Heart": {
+    "path": "symbols/Heart",
+    "sha256": "d74ac77beca8411f1f0e5502a802f1eca02042e2b2fe3e0032e8e2385dbed0a7",
+    "size": 13733
+  },
+  "Cap": {
+    "path": "symbols/Cap",
+    "sha256": "cbf09ef70da81ceb67225190d4040e72ad123e433c234601f98252c4186bc8ee",
+    "size": 13586
+  },
+  "All-Seeing_Eye": {
+    "path": "symbols/All-Seeing_Eye",
+    "sha256": "d6443a87a292408fe5ebbed3d684a647f034705ff0316635f0af3846724b541c",
+    "size": 25876
+  }
+}

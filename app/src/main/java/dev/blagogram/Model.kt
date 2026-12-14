@@ -21,6 +21,11 @@ class Model(app: Application) : AndroidViewModel(app) {
     var authenticated by mutableStateOf(uid.isNotEmpty())
     var configured by mutableStateOf(validProject(net.url, net.key))
     var theme by mutableStateOf(net.prefs.getInt("theme", 0))
+    var wallpaper by mutableStateOf(net.prefs.getString("wallpaper", "").orEmpty())
+    var motif by mutableStateOf(net.prefs.getString("motif", "Star").orEmpty())
+    val frozen
+        get() = me.b("frozen")
+
     var page by mutableStateOf("Чаты")
     var stack = listOf<Pair<String, Obj>>()
     var target by mutableStateOf(Obj())
@@ -68,6 +73,7 @@ class Model(app: Application) : AndroidViewModel(app) {
     }
 
     fun go(dest: String, item: Obj = Obj(), root: Boolean = false) {
+        if (frozen && dest !in listOf("room", "Чаты")) return
         stack = if (root) emptyList() else stack + Pair(page, target)
         open(dest, item)
     }
@@ -111,6 +117,9 @@ class Model(app: Application) : AndroidViewModel(app) {
         }
         error =
             when ((t as? ApiError)?.reason) {
+                "frozen" -> "Ваш аккаунт был заморожен. Доступен только режим чтения."
+                "taken" -> "Это имя или номер уже принадлежит другому пользователю."
+                "amount" -> "Допустимая сумма от 1 до 1 000 000 000 Blago."
                 "rate" -> "Слишком часто. Подождите минуту."
                 "file" -> "Файл недоступен. Проверьте формат и размер до 15 МБ."
                 "auth" -> "Проверьте имя пользователя, пароль или код восстановления."
@@ -187,6 +196,7 @@ class Model(app: Application) : AndroidViewModel(app) {
     }
 
     fun enqueue(item: Obj) {
+        if (frozen) return
         if (out.size >= 100) {
             error = "Очередь заполнена"
             return
@@ -200,6 +210,7 @@ class Model(app: Application) : AndroidViewModel(app) {
     }
 
     fun typing() {
+        if (frozen) return
         val now = System.currentTimeMillis()
         if (now - lastTyped < 3000) return
         lastTyped = now
@@ -213,19 +224,33 @@ class Model(app: Application) : AndroidViewModel(app) {
         val (dest, key, q) = Triple(page, id, query)
         try {
             if (full) {
-                for (item in out) {
-                    if (user != uid) return@withLock
-                    try {
-                        net.rpc("send", item)
-                        if (user == uid) discard(item)
-                    } catch (e: ApiError) {
-                        if (e.reason == "session") throw e
-                    }
-                }
                 val data = net.rpc("home")
                 if (user != uid) return@withLock
                 home = data
+                if (frozen) {
+                    call = null
+                    other = Obj()
+                    if (out.isNotEmpty()) saveQueue(emptyList())
+                    stack = emptyList()
+                    if (page != "room") {
+                        page = "Чаты"
+                        target = Obj()
+                        room = Obj()
+                    }
+                    if (dest != "room") return@withLock
+                } else {
+                    for (item in out) {
+                        if (user != uid) return@withLock
+                        try {
+                            net.rpc("send", item)
+                            if (user == uid) discard(item)
+                        } catch (e: ApiError) {
+                            if (e.reason == "session" || e.reason == "frozen") throw e
+                        }
+                    }
+                }
             }
+            if (frozen && dest != "room") return@withLock
             val param = obj("id" to key.ifEmpty { null }, "q" to q)
             val res =
                 when (dest) {
@@ -234,6 +259,7 @@ class Model(app: Application) : AndroidViewModel(app) {
                             "room",
                             obj("chat" to key, "q" to q, "before" to before.ifEmpty { null }),
                         )
+                    "Управление" -> net.rpc("ownerLog")
                     "Контакты" -> net.rpc("people", param)
                     "Профиль" -> net.rpc("person", param)
                     "Маркет",
@@ -254,6 +280,7 @@ class Model(app: Application) : AndroidViewModel(app) {
     }
 
     fun doOp(op: String, p: Obj = Obj(), done: (Obj) -> Unit = {}) = runAction {
+        if (frozen) throw ApiError("frozen")
         if (!p.has("nonce")) p.put("nonce", nonce())
         val result = net.rpc(op, p)
         done(result)

@@ -301,6 +301,25 @@ fun App(vm: Model) {
                         )
                     val root = vm.page in pages && vm.stack.isEmpty()
                     BackHandler(!root) { vm.back() }
+                    if (vm.frozen)
+                        Surface(
+                            color = palette.errorContainer,
+                            shape = soft,
+                            modifier = Modifier.padding(8.dp),
+                        ) {
+                            Row(
+                                Modifier.fillMaxWidth().padding(10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    "Ваш аккаунт был заморожен. Доступен только режим чтения.",
+                                    Modifier.weight(1f),
+                                    fontSize = 13.sp,
+                                    lineHeight = 18.sp,
+                                )
+                                TextButton({ vm.logout() }) { Text("Выйти") }
+                            }
+                        }
                     if (vm.page != "room")
                         Row(
                             Modifier.fillMaxWidth().padding(12.dp, 6.dp),
@@ -319,7 +338,7 @@ fun App(vm: Model) {
                                 )
                             }
                             IconButton({ vm.refresh() }) { Icon(Icons.Default.Refresh, "Обновить") }
-                            if (root)
+                            if (root && !vm.frozen)
                                 IconButton({ vm.go("Настройки") }) {
                                     Icon(Icons.Default.Settings, stringResource(R.string.settings))
                                 }
@@ -331,8 +350,9 @@ fun App(vm: Model) {
                             color = palette.error,
                         )
                     Box(Modifier.weight(1f)) {
-                        key(vm.page, vm.id) {
+                        key(vm.page, vm.id, vm.frozen) {
                             when (vm.page) {
+                                "Управление" -> OwnerPanel(vm)
                                 "Чаты" -> Chats(vm)
                                 "room" -> Room(vm)
                                 "Контакты" -> Contacts(vm)
@@ -345,7 +365,7 @@ fun App(vm: Model) {
                             }
                         }
                     }
-                    if (root)
+                    if (root && !vm.frozen)
                         NavigationBar(containerColor = palette.surface) {
                             pages.forEachIndexed { i, page ->
                                 NavigationBarItem(
@@ -369,8 +389,10 @@ fun App(vm: Model) {
                             )
                             SelectionContainer { Text(vm.recovery, fontWeight = FontWeight.Bold) }
                         }
-                    CallLayer(vm)
-                    Notifications(vm)
+                    if (!vm.frozen) {
+                        CallLayer(vm)
+                        Notifications(vm)
+                    }
                 }
             }
             if (vm.error != "") DialogBox("Blagogram", { vm.error = "" }) { Text(vm.error) }
@@ -485,4 +507,5 @@ fun stamp(s: String) = runCatching {
     Instant.parse(s)
         .atZone(ZoneId.systemDefault())
         .format(java.time.format.DateTimeFormatter.ofPattern("dd.MM · HH:mm"))
-}.getOrDefault("")
+}
+    .getOrDefault("")

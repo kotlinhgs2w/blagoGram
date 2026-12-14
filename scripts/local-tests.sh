@@ -20,7 +20,7 @@ initdb -D "$work/db" -U postgres --locale=C -E UTF8 >/dev/null
 pg_ctl -D "$work/db" -o "-h 127.0.0.1 -k '' -p 5489" -l "$work/log" start
 node supabase/tests/local/apply.cjs supabase/tests/local.sql supabase/migrations/*.sql supabase/tests/scenarios.sql
 node supabase/tests/race.cjs
-node supabase/tests/local/apply.cjs supabase/tests/permissions.sql
+node supabase/tests/local/apply.cjs supabase/tests/permissions.sql supabase/tests/owner.sql
 deno check supabase/functions/*/index.ts
 deno test supabase/tests/media_test.ts
 (cd "$work"; node "$root/scripts/new-key.mjs")

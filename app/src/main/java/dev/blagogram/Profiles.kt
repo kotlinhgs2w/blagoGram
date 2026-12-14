@@ -50,6 +50,7 @@ fun Profile(vm: Model) {
             if (p.s("bio") != "") Text(p.s("bio"))
         }
         if (own) {
+            if (p.b("owner")) OwnerBinding(vm)
             Banner(vm.home.s("balance") + " Blago", "МОЙ БАЛАНС")
             Tile("Кошелёк", "Перевод и история операций", "→") { vm.go("Blago") }
             Tile(
@@ -160,6 +161,8 @@ fun Settings(vm: Model) {
                 }
             }
         }
+        WallpaperSettings(vm)
+        OwnerBinding(vm)
         Tile("Активные сессии") { vm.go("Сессии") }
         TextButton({ vm.logout() }) { Text(stringResource(R.string.logout)) }
     }

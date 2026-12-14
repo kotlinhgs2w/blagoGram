@@ -170,7 +170,7 @@ fun Market(vm: Model) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Art(i)
                     Text(
-                        (if (i.b("favorite")) "♥ " else "") + i.s("title"),
+                        (if (i.b("favorite")) "♥ " else "") + itemName(i),
                         fontWeight = FontWeight.Bold,
                     )
                     Note(i.s("rarity") + " · @" + i.s("username"))
@@ -186,8 +186,8 @@ fun Market(vm: Model) {
             var opened by remember { mutableStateOf(false) }
             AnimatedVisibility(opened, enter = fadeIn() + scaleIn()) {
                 Column {
-                    Art(g)
-                    Title(g.s("title"))
+                    Art(g, true)
+                    Title(itemName(g))
                 }
             }
             if (!opened)
@@ -195,27 +195,6 @@ fun Market(vm: Model) {
                     vm.doOp("open", obj("transfer" to g.s("transfer"))) { opened = true }
                 }
         }
-    }
-}
-
-@Composable
-fun Art(i: Obj) {
-    val tint =
-        when (i.s("rarity")) {
-            "Legendary",
-            "Mythic" -> Color(0xFFBD5D37)
-            "Rare",
-            "Epic" -> violet
-            else -> Color(0xFF226962)
-        }
-    Box(
-        Modifier.fillMaxWidth()
-            .height(126.dp)
-            .clip(soft)
-            .background(Brush.linearGradient(listOf(tint, Color(0xFF222040)))),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(i.s("art"), fontSize = 50.sp, lineHeight = 58.sp, color = Color.White)
     }
 }
 
@@ -241,9 +220,11 @@ fun ItemDialog(vm: Model, i: Obj, close: () -> Unit) {
             close()
         }
     }
-    DialogBox(i.s("title"), close) {
-        Art(i)
+    DialogBox(itemName(i), close) {
+        Art(i, true)
         Text(i.s("description"))
+        Note(pretty(i.s("backdrop")) + " · " + pretty(i.s("pattern")))
+        Note("Коллекция Blagogram · без прав на предмет в других сервисах")
         Note(i.s("rarity") + " · " + i.s("id"))
         if (i.b("exclusive")) Note("Только для Premium ✦")
         TextButton({
@@ -287,3 +268,10 @@ fun ItemDialog(vm: Model, i: Obj, close: () -> Unit) {
         }
     }
 }
+
+fun itemName(i: Obj) =
+    when (i.s("kind")) {
+        "number",
+        "username" -> i.s("art")
+        else -> i.s("title")
+    }
