@@ -27,18 +27,29 @@ async function derive(password: string, salt: string) {
     ),
   );
 }
+class BackendError extends Error {}
 async function rpc(p: Record<string, string>) {
-  const key = env("SUPABASE_SERVICE_ROLE_KEY");
+  const modern = JSON.parse(env("SUPABASE_SECRET_KEYS") || "{}")?.default;
+  const key = modern || env("SUPABASE_SERVICE_ROLE_KEY");
+  if (!key) throw new BackendError("NO_SERVER_KEY");
   const res = await fetch(env("SUPABASE_URL") + "/rest/v1/rpc/identity", {
     method: "POST",
     headers: {
       apikey: key,
-      Authorization: "Bearer " + key,
+      ...(modern ? {} : { Authorization: "Bearer " + key }),
       "Content-Type": "application/json",
     },
     body: JSON.stringify({ p }),
   });
-  if (!res.ok) throw new Error("identity");
+  if (!res.ok) {
+    // Never log a PostgREST error body. It may contain account data.
+    const code = (await res.json().catch(() => null))?.code;
+    const tag =
+      ["PGRST002", "PGRST106", "PGRST202", "42501", "42P01"].includes(code)
+        ? "_" + code
+        : "";
+    throw new BackendError("RPC_" + res.status + tag);
+  }
   return res.json();
 }
 async function sign(uid: string, sid: string) {
@@ -72,6 +83,7 @@ async function sign(uid: string, sid: string) {
 Deno.serve(async (req) => {
   const fail = (status = 400) =>
     Response.json({ error: "identity" }, { status });
+  let checking = false;
   try {
     if (
       req.method !== "POST" || Number(req.headers.get("content-length")) > 4096
@@ -85,6 +97,7 @@ Deno.serve(async (req) => {
     if (op !== "refresh" && !/^[a-z][a-z0-9_]{4,23}$/.test(username)) {
       return fail();
     }
+    checking = op === "available";
     const ip = await digest(
       req.headers.get("x-forwarded-for")?.split(",")[0] ?? "unknown",
     );
@@ -130,7 +143,13 @@ Deno.serve(async (req) => {
       access: await sign(uid, sid),
       code: ["register", "recover"].includes(op) ? code : "",
     }, { headers: { "Cache-Control": "no-store" } });
-  } catch {
+  } catch (error) {
+    // Only relay health information for the public username check.
+    if (checking && error instanceof BackendError) {
+      return Response.json({ error: "identity", stage: error.message }, {
+        status: 502,
+      });
+    }
     return fail();
   }
 });

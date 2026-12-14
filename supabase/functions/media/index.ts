@@ -10,11 +10,17 @@ Deno.serve(async (req) => {
       req.method !== "POST" || !auth.startsWith("Bearer ") ||
       !Number.isInteger(size) || size <= 0 || size > 15728640
     ) return deny();
-    const key = env("SUPABASE_SERVICE_ROLE_KEY"), base = env("SUPABASE_URL");
+    const modern = JSON.parse(env("SUPABASE_SECRET_KEYS") || "{}")?.default;
+    const key = modern || env("SUPABASE_SERVICE_ROLE_KEY"),
+      base = env("SUPABASE_URL");
+    const client =
+      JSON.parse(env("SUPABASE_PUBLISHABLE_KEYS") || "{}")?.default ||
+      env("SUPABASE_ANON_KEY");
+    if (!key || !client) return deny(503);
     const permit = await fetch(base + "/rest/v1/rpc/upload_permit", {
       method: "POST",
       headers: {
-        apikey: env("SUPABASE_ANON_KEY"),
+        apikey: client,
         Authorization: auth,
         "Content-Type": "application/json",
       },
@@ -30,7 +36,7 @@ Deno.serve(async (req) => {
       method: "POST",
       headers: {
         apikey: key,
-        Authorization: "Bearer " + key,
+        ...(modern ? {} : { Authorization: "Bearer " + key }),
         "Content-Type": type,
       },
       body: b,

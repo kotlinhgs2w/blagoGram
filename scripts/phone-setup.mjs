@@ -66,7 +66,8 @@ for(const slug of ['identity','media']){
  for(const file of readdirSync(dir).filter(f=>f.endsWith('.ts'))){
   form.append('file',new Blob([readFileSync(dir+'/'+file)],{type:'application/typescript'}),file)
  }
- await api('/functions/deploy?slug='+slug,form)
+ const deployed=await api('/functions/deploy?slug='+slug,form)
+ if(deployed?.verify_jwt===true)throw Error(slug+': Supabase не применил параметры входа. Проверьте конфигурацию Edge Functions.')
 }
 const keysList=await api('/api-keys?reveal=true')
 let pub=keysList.find(k=>k.type==='publishable')
@@ -74,12 +75,28 @@ if(!pub)pub=await api('/api-keys?reveal=true',{name:'Blagogram Android',type:'pu
 const key=pub.api_key
 if(!/^sb_publishable_[a-zA-Z0-9_-]{12,}$/.test(key||''))throw Error('Проверьте Publishable key в Connect')
 const project='https://'+ref+'.supabase.co'
-let ready=false
-for(let attempt=0;attempt<6&&!ready;attempt++){
+// The Management API uses a different path from the Android client.
+// Check SQL separately so a gateway failure isn't mistaken for a migration error.
+const [probe]=await sql("select public.identity(jsonb_build_object('op','available','username','check'||left(replace(gen_random_uuid()::text,'-',''),12))) as available")
+if(typeof probe?.available!=='boolean')throw Error('Неверный ответ public.identity в базе')
+console.log('Проверка имени в PostgreSQL прошла')
+let ready=false, last=''
+for(let attempt=0;attempt<9&&!ready;attempt++){
  await new Promise(resolve=>setTimeout(resolve,5000))
- const r=await fetch(project+'/functions/v1/identity',{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify({op:'available',username:'check'+randomUUID().replaceAll('-','').slice(0,12)})})
- ready=r.ok && typeof (await r.json()).available==='boolean'
+ try {
+  const r=await fetch(project+'/functions/v1/identity',{method:'POST',redirect:'error',signal:AbortSignal.timeout(15000),headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify({op:'available',username:'check'+randomUUID().replaceAll('-','').slice(0,12)})})
+  const answer=await r.json().catch(()=>null)
+  ready=r.ok && typeof answer?.available==='boolean'
+  if(!ready){
+    // Strict allowlist. Never emit raw headers, response bodies or credentials.
+    const stage=String(answer?.stage||'')
+    const label=/^(NO_SERVER_KEY|RPC_[0-9]{3}(_(PGRST002|PGRST106|PGRST202|42501|42P01))?)$/.test(stage)
+      ?stage:answer?.error==='identity'?'FUNCTION':'GATEWAY'
+    last='HTTP '+r.status+' '+label
+  }
+ } catch { last='NETWORK' }
+ if(!ready)console.log('Проверка Android → identity, попытка '+(attempt+1)+': '+last)
 }
-if(!ready)throw Error('Проверка имени не прошла. Проверьте Functions → identity → Logs и повторите после запуска функций.')
+if(!ready)throw Error('Проверка имени не прошла ('+last+'). Проверьте Data API и Edge Functions → identity → Logs. База сохранена.')
 appendFileSync(process.env.GITHUB_OUTPUT,'url='+project+'\nkey='+key+'\n')
 appendFileSync(process.env.GITHUB_STEP_SUMMARY,'## Проверка имени прошла\nДля первого входа установите APK из Blagogram-connected. Если приложение уже установлено, используйте эти публичные настройки.\n\n- URL: `'+project+'`\n- Publishable key: `'+key+'`\n\nПосле регистрации откройте Настройки → Настройка владельца сервера.\n')
