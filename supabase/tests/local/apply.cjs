@@ -1,0 +1,2 @@
+const db = new (require("pg").Client)({user:"postgres",host:"127.0.0.1",port:5489,database:"postgres"})
+;(async()=>{await db.connect();for(const f of process.argv.slice(2)){const q=require('fs').readFileSync(f,'utf8');try {let r=await db.query(q);console.log(f,'OK',r.rows||'')}catch(e){console.error(f,e.message,e.where,e.detail,q.substr(Math.max(0,+e.position-50),120));process.exitCode=1;break}}await db.end()})()

@@ -1,0 +1,82 @@
+-- disposable database only
+create function private.as_user(h text) returns uuid language plpgsql as $$
+declare s user_sessions;
+begin
+ select * into strict s from user_sessions where uid=(select id from profiles where username=h);
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',s.uid,'sid',s.id)::text,false);
+ return s.uid;
+end $$;
+do $$
+declare h text; a uuid; b uuid; z uuid; c uuid; m uuid; i uuid; l uuid; d jsonb; x jsonb; t uuid;
+begin
+ foreach h in array array['alice','bobby','carol'] loop
+  perform identity(jsonb_build_object('op','register','username',h,'name',h,'device','test','token',h,'salt','salt','verifier','v','recovery','r'));
+ end loop;
+ assert identity('{"op":"login","username":"alice","verifier":"bad"}')='{}'::jsonb;
+ b:=private.as_user('bobby'); z:=private.as_user('carol');a:=private.as_user('alice');
+ perform blago('profile','{"name":"Алиса","bio":"Привет","visible":true,"contacts_only":false,"status":"Дома"}');
+ perform blago('contact',jsonb_build_object('id',b));
+ assert jsonb_array_length(blago('people')->'rows')=1;
+ assert blago('person',jsonb_build_object('id',b))->>'username'='bobby';
+ perform blago('sessions');
+ c:=(blago('dm','{"user":"bobby"}')->>'id')::uuid;
+ assert (blago('dm','{"user":"bobby"}')->>'id')::uuid=c;
+ d:=jsonb_build_object('chat',c,'nonce',gen_random_uuid(),'body','hello');
+ perform blago('send',d);perform blago('send',d);
+ assert (select count(*) from messages)=1;
+ m:=(blago('room',d)#>>'{messages,0,id}')::uuid;
+ assert m is not null;
+ perform blago('edit',d||jsonb_build_object('id',m,'body','changed'));
+ perform private.as_user('carol');
+ begin perform blago('room',d);raise exception 'foreign read';exception when raise_exception then assert sqlerrm='denied';end;
+ perform private.as_user('bobby');
+ perform blago('react',d||jsonb_build_object('id',m,'emoji','🔥'));
+ assert blago('home')#>>'{chats,0,unread}'='1';
+ assert blago('room',d)#>>'{messages,0,body}'='changed';
+ c:=(blago('channel','{"title":"Test","members":"alice"}')->>'id')::uuid;
+ perform blago('group','{"title":"Test","members":"alice,carol"}');
+ perform private.as_user('alice');
+ begin perform blago('send',jsonb_build_object('chat',c,'nonce',gen_random_uuid(),'body','x'));raise exception 'channel';exception when raise_exception then assert sqlerrm='denied';end;
+ perform private.issue(a,100,gen_random_uuid());
+ d:=jsonb_build_object('nonce',gen_random_uuid(),'user','bobby','amount',30);
+ perform blago('sendBlago',d);perform blago('sendBlago',d);
+ assert (select balance from wallets where uid=a)=70;
+ begin perform blago('sendBlago',d||jsonb_build_object('nonce',gen_random_uuid(),'amount',90));raise exception 'overspend';exception when raise_exception then assert sqlerrm='balance';end;
+ i:=private.mint(b,'username','ab','test','⭐','Rare');
+ perform private.as_user('bobby');
+ perform blago('sell',jsonb_build_object('item',i,'amount',50,'nonce',gen_random_uuid()));
+ select id into l from marketplace_listings where item=i;
+ assert blago('market')#>>'{rows,0,listing}'=l::text;
+ perform private.as_user('alice');
+ x:=jsonb_build_object('item',i,'listing',l,'amount',1,'nonce',gen_random_uuid());
+ perform blago('buy',x);perform blago('buy',x);
+ assert (select balance from wallets where uid=a)=20;
+ assert (select balance from wallets where uid=b)=78;
+ assert (select uid from collectible_owners where item=i)=a;
+ perform blago('show',x||jsonb_build_object('nonce',gen_random_uuid()));
+ perform blago('favorite',x||jsonb_build_object('nonce',gen_random_uuid()));
+ perform blago('history',jsonb_build_object('id',i));perform blago('ledger');
+ perform blago('premium',jsonb_build_object('nonce',gen_random_uuid()));
+ perform blago('gift',jsonb_build_object('item',i,'user','carol','nonce',gen_random_uuid()));
+ t:=(blago('dial',jsonb_build_object('id',z,'video',true))->>'id')::uuid;
+ perform blago('signal',jsonb_build_object('id',t,'data','test'));
+ perform private.as_user('carol');
+ perform blago('open',jsonb_build_object('transfer',blago('home')#>>'{gifts,0,transfer}','nonce',gen_random_uuid()));
+ perform blago('accept',jsonb_build_object('id',t));
+ assert blago('signals',jsonb_build_object('id',t))#>>'{rows,0,payload}'='test';
+ perform blago('hang',jsonb_build_object('id',t));
+ assert (select opened from gift_transfers);
+ perform private.issue(z,100,gen_random_uuid());
+ perform private.issue(a,100,gen_random_uuid());
+ i:=private.mint(b,'gift','Aurora','Test','💠','Epic');
+ perform private.as_user('bobby');
+ perform blago('sell',jsonb_build_object('item',i,'amount',100,'nonce',gen_random_uuid()));
+end $$;
+set role authenticated;
+select count(*) from notifications;
+do $$ begin
+ begin perform 1 from wallets;raise exception 'direct read';exception when insufficient_privilege then null;end;
+ begin perform identity('{}');raise exception 'direct auth';exception when insufficient_privilege then null;end;
+ perform blago('home');
+end $$;
+reset role;

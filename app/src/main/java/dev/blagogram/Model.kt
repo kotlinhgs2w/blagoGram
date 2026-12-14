@@ -1,0 +1,290 @@
+package dev.blagogram
+
+import android.app.Application
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.runtime.*
+import androidx.core.content.FileProvider
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import java.io.File
+import kotlinx.coroutines.*
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import org.json.JSONArray
+
+class Model(app: Application) : AndroidViewModel(app) {
+    val net = Network(app)
+    val uid
+        get() = net.uid
+
+    var authenticated by mutableStateOf(uid.isNotEmpty())
+    var configured by mutableStateOf(validProject(net.url, net.key))
+    var theme by mutableStateOf(net.prefs.getInt("theme", 0))
+    var page by mutableStateOf("Чаты")
+    var stack = listOf<Pair<String, Obj>>()
+    var target by mutableStateOf(Obj())
+    var home by mutableStateOf(Obj())
+    var room by mutableStateOf(Obj())
+    var other by mutableStateOf(Obj())
+    var query by mutableStateOf("")
+    var before by mutableStateOf("")
+    var recovery by mutableStateOf("")
+    var busy by mutableStateOf(false)
+    var error by mutableStateOf("")
+    var offline by mutableStateOf(false)
+    var out by mutableStateOf(emptyList<Obj>())
+    var call by mutableStateOf<Obj?>(null)
+    var enabled by mutableStateOf(true)
+    private var updating = Mutex()
+    private var searchJob: Job? = null
+    private var lastTyped = 0L
+    val me
+        get() = home.optJSONObject("me") ?: Obj()
+
+    val id
+        get() = target.s("id")
+
+    init {
+        if (authenticated) loadQueue()
+        viewModelScope.launch {
+            var nextBeat = 0L
+            while (isActive) {
+                if (authenticated && enabled) {
+                    if (System.currentTimeMillis() >= nextBeat) {
+                        net.listen { refresh() }
+                        nextBeat = System.currentTimeMillis() + 22000
+                    }
+                    sync()
+                }
+                delay(if (page == "room") 3200 else 12000)
+            }
+        }
+    }
+
+    fun setStyle(i: Int) {
+        theme = i
+        net.prefs.edit().putInt("theme", i).apply()
+    }
+
+    fun go(dest: String, item: Obj = Obj(), root: Boolean = false) {
+        stack = if (root) emptyList() else stack + Pair(page, target)
+        open(dest, item)
+    }
+
+    private fun open(dest: String, item: Obj) {
+        page = dest
+        target = item
+        query = ""
+        before = ""
+        room = Obj()
+        other = Obj()
+        refresh()
+    }
+
+    fun back() {
+        if (stack.isEmpty()) {
+            go("Чаты", root = true)
+            return
+        }
+        val (dest, item) = stack.last()
+        stack = stack.dropLast(1)
+        open(dest, item)
+    }
+
+    fun search(s: String) {
+        query = s
+        before = ""
+        searchJob?.cancel()
+        searchJob = viewModelScope.launch {
+            delay(350)
+            sync(false)
+        }
+    }
+
+    fun feedback(t: Throwable) {
+        if (t is CancellationException) throw t
+        if (t is ApiError && t.reason == "session") {
+            localLogout()
+            error = "Сессия истекла. Войдите снова."
+            return
+        }
+        error =
+            when ((t as? ApiError)?.reason) {
+                "rate" -> "Слишком часто. Подождите минуту."
+                "file" -> "Файл недоступен. Проверьте формат и размер до 15 МБ."
+                "auth" -> "Проверьте имя пользователя, пароль или код восстановления."
+                "balance" -> "Недостаточно Blago."
+                "stale",
+                "listed",
+                "owner" -> "Условия продажи изменились. Обновите витрину."
+                "unavailable",
+                "denied" -> "Пользователь недоступен или действие запрещено."
+                "premium",
+                "limit" -> "Проверьте статус Premium и лимит коллекции."
+                else ->
+                    if (t is java.io.IOException) "Нет связи. Проверьте подключение."
+                    else "Операция не выполнена. Проверьте данные и настройки сервера."
+            }
+    }
+
+    fun runAction(block: suspend () -> Unit) {
+        if (busy) return
+        busy = true
+        viewModelScope.launch {
+            try {
+                block()
+            } catch (t: Exception) {
+                feedback(t)
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    fun login(data: Obj) = runAction {
+        recovery = withContext(Dispatchers.IO) { net.login(data) }.s("code")
+        loadQueue()
+        authenticated = true
+        go("Чаты", root = true)
+        net.listen { refresh() }
+    }
+
+    fun localLogout() {
+        authenticated = false
+        call = null
+        home = Obj()
+        room = Obj()
+        other = Obj()
+        out = emptyList()
+        net.clear()
+        recovery = ""
+        stack = emptyList()
+        page = "Чаты"
+        target = Obj()
+        File(net.app.cacheDir, "open").deleteRecursively()
+    }
+
+    fun logout() = runAction {
+        try {
+            net.rpc("revoke", obj("id" to net.session.s("sid")))
+        } finally {
+            localLogout()
+        }
+    }
+
+    fun refresh() {
+        viewModelScope.launch { sync() }
+    }
+
+    private fun loadQueue() {
+        out = obj("list" to JSONArray(net.vault.read("queue/$uid").ifBlank { "[]" })).rows("list")
+    }
+
+    private fun saveQueue(list: List<Obj>) {
+        net.vault.write("queue/$uid", JSONArray(list).toString())
+        out = list
+    }
+
+    fun enqueue(item: Obj) {
+        if (out.size >= 100) {
+            error = "Очередь заполнена"
+            return
+        }
+        saveQueue(out + item.put("nonce", nonce()))
+        refresh()
+    }
+
+    fun discard(item: Obj) {
+        saveQueue(out - item)
+    }
+
+    fun typing() {
+        val now = System.currentTimeMillis()
+        if (now - lastTyped < 3000) return
+        lastTyped = now
+        val chat = id
+        viewModelScope.launch { runCatching { net.rpc("typing", obj("chat" to chat)) } }
+    }
+
+    private suspend fun sync(full: Boolean = true) = updating.withLock {
+        if (!authenticated) return@withLock
+        val user = uid
+        val (dest, key, q) = Triple(page, id, query)
+        try {
+            if (full) {
+                for (item in out) {
+                    if (user != uid) return@withLock
+                    try {
+                        net.rpc("send", item)
+                        if (user == uid) discard(item)
+                    } catch (e: ApiError) {
+                        if (e.reason == "session") throw e
+                    }
+                }
+                val data = net.rpc("home")
+                if (user != uid) return@withLock
+                home = data
+            }
+            val param = obj("id" to key.ifEmpty { null }, "q" to q)
+            val res =
+                when (dest) {
+                    "room" ->
+                        net.rpc(
+                            "room",
+                            obj("chat" to key, "q" to q, "before" to before.ifEmpty { null }),
+                        )
+                    "Контакты" -> net.rpc("people", param)
+                    "Профиль" -> net.rpc("person", param)
+                    "Маркет",
+                    "Коллекция" -> net.rpc("market", param)
+                    "Blago" -> net.rpc("ledger")
+                    "Сессии" -> net.rpc("sessions")
+                    "История" -> net.rpc("history", param)
+                    else -> Obj()
+                }
+            if (user == uid && dest == page && key == id && query == q) {
+                if (dest == "room") room = res else other = res
+            }
+            offline = false
+        } catch (e: Exception) {
+            if (user != uid) return@withLock
+            if (e is java.io.IOException) offline = true else feedback(e)
+        }
+    }
+
+    fun doOp(op: String, p: Obj = Obj(), done: (Obj) -> Unit = {}) = runAction {
+        if (!p.has("nonce")) p.put("nonce", nonce())
+        val result = net.rpc(op, p)
+        done(result)
+        sync()
+    }
+
+    fun create(op: String, p: Obj) = runAction {
+        val chat = net.rpc(op, p).s("id")
+        home = net.rpc("home")
+        go("room", home.rows("chats").first { it.s("id") == chat })
+    }
+
+    fun upload(chat: String, uri: Uri?, voice: File? = null) = runAction {
+        val item = net.upload(uri, voice)
+        voice?.delete()
+        enqueue(item.put("chat", chat))
+    }
+
+    fun openFile(m: Obj) = runAction {
+        val uri =
+            FileProvider.getUriForFile(net.app, "dev.blagogram.files", net.download(m.s("path")))
+        val intent =
+            Intent(Intent.ACTION_VIEW)
+                .setDataAndType(uri, m.s("mime"))
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        net.app.startActivity(
+            Intent.createChooser(intent, m.s("filename")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+    }
+
+    override fun onCleared() {
+        net.close()
+    }
+}

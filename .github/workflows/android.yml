@@ -1,0 +1,85 @@
+name: Blagogram Android
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  database:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: local-ci-only
+        ports:
+          - 5432:5432
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGUSER: postgres
+      PGPASSWORD: local-ci-only
+      PGDATABASE: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno check supabase/functions/*/index.ts
+      - name: Validate deployment scripts
+        run: for f in scripts/*.mjs; do node --check "$f"; done
+      - run: deno test supabase/tests/media_test.ts
+      - run: |
+          set -eu
+          for f in supabase/tests/local.sql supabase/migrations/*.sql supabase/tests/scenarios.sql; do
+            psql -v ON_ERROR_STOP=1 -f "$f"
+          done
+          npm install --no-save --ignore-scripts pg@8.16.3
+          node supabase/tests/race.cjs
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/permissions.sql
+  build:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+      SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+      FCM_PROJECT: ${{ vars.FCM_PROJECT }}
+      FCM_API_KEY: ${{ vars.FCM_API_KEY }}
+      FCM_SENDER: ${{ vars.FCM_SENDER }}
+      FCM_APP_ID: ${{ vars.FCM_APP_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Validate, test and build
+        run: ./gradlew --no-daemon check :app:compileDebugKotlin :app:assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Blagogram-debug
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 7
+      - name: Sign release on main when configured
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          SIGNING_BASE64: ${{ secrets.SIGNING_BASE64 }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -z "$SIGNING_BASE64" ]; then echo "Release signing not configured"; exit 0; fi
+          umask 077
+          export KEYSTORE_FILE="$RUNNER_TEMP/release.jks"
+          trap 'rm -f "$KEYSTORE_FILE"' EXIT
+          printf '%s' "$SIGNING_BASE64" | base64 --decode > "$KEYSTORE_FILE"
+          ./gradlew --no-daemon :app:assembleRelease
+      - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          name: Blagogram-release
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: ignore
+          retention-days: 7

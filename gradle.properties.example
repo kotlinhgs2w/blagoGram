@@ -1,0 +1,7 @@
+# Optional public client configuration for ~/.gradle/gradle.properties
+SUPABASE_URL=
+SUPABASE_PUBLISHABLE_KEY=
+FCM_PROJECT=
+FCM_APP_ID=
+FCM_API_KEY=
+FCM_SENDER=

@@ -1,0 +1,10 @@
+project_id = "blagogram"
+[auth.email]
+enable_signup = false
+enable_confirmations = false
+[functions.identity]
+verify_jwt = false
+[functions.push]
+verify_jwt = false
+[functions.media]
+verify_jwt = false
