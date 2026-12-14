@@ -80,7 +80,29 @@ const project='https://'+ref+'.supabase.co'
 const [probe]=await sql("select public.identity(jsonb_build_object('op','available','username','check'||left(replace(gen_random_uuid()::text,'-',''),12))) as available")
 if(typeof probe?.available!=='boolean')throw Error('Неверный ответ public.identity в базе')
 console.log('Проверка имени в PostgreSQL прошла')
-let ready=false, last=''
+// Only called after a schema-cache error on an identified Blagogram database.
+// Never publish private schemas, change grants, or replace a custom allowlist.
+async function refreshDataApi(){
+ const settings='https://supabase.com/dashboard/project/'+ref+'/integrations/data_api/settings'
+ const config=await api('/postgrest')
+ const exposed=String(config.db_schema??'').split(',').map(s=>s.trim()).filter(Boolean)
+ const [state]=await sql("select to_regnamespace('public') is not null as app_schema, to_regnamespace('graphql_public') is not null as graphql_schema")
+ if(!state.app_schema)throw Error('Не найдена схема public. Проверьте проект Supabase.')
+ const disabled=['pg_pgrst_no_exposed_schemas','pgrst_no_exposed_schemas']
+ if(exposed.some(s=>!['public','graphql_public',...disabled].includes(s))){
+   console.log('Список схем настроен вручную. Проверьте наличие public в '+settings)
+ }else{
+   const wanted=['public']
+   if(state.graphql_schema && exposed.includes('graphql_public'))wanted.push('graphql_public')
+   if(exposed.join(',')!==wanted.join(',')){
+     await api('/postgrest',{db_schema:wanted.join(', ')},'PATCH')
+     console.log('Настроена схема public для Data API. Права таблиц не менялись.')
+   }
+ }
+ await sql("NOTIFY pgrst, 'reload config'; NOTIFY pgrst, 'reload schema';")
+ console.log('Запрошено обновление конфигурации и кэша PostgREST')
+}
+let ready=false, refreshed=false, last=''
 for(let attempt=0;attempt<9&&!ready;attempt++){
  await new Promise(resolve=>setTimeout(resolve,5000))
  try {
@@ -96,6 +118,11 @@ for(let attempt=0;attempt<9&&!ready;attempt++){
   }
  } catch { last='NETWORK' }
  if(!ready)console.log('Проверка Android → identity, попытка '+(attempt+1)+': '+last)
+ if(!ready && !refreshed && /_(PGRST002|PGRST106|PGRST202)$/.test(last)){
+   refreshed=true
+   try { await refreshDataApi() }
+   catch { console.warn('Не удалось обновить Data API. Проверьте Integrations → Data API → Settings и доступ к public.') }
+ }
 }
 if(!ready)throw Error('Проверка имени не прошла ('+last+'). Проверьте Data API и Edge Functions → identity → Logs. База сохранена.')
 appendFileSync(process.env.GITHUB_OUTPUT,'url='+project+'\nkey='+key+'\n')
