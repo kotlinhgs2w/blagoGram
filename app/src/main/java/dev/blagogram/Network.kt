@@ -39,6 +39,24 @@ fun validProject(url: String, key: String) =
     Regex("https://[a-z0-9]{20}\\.supabase\\.co").matches(url) &&
         Regex("sb_publishable_[a-zA-Z0-9_-]{12,}").matches(key)
 
+fun validPassword(value: String): Boolean {
+    if (value.length !in 12..128) return false
+    val points = value.codePoints().toArray()
+    return points.any { Character.isLetter(it) } && value.any { it in '0'..'9' } &&
+        points.toSet().size >= 6
+}
+
+internal fun identityReason(status: Int, code: String, op: String): String = when {
+    status == 429 -> "rate"
+    status == 409 || code == "username_taken" -> "username_taken"
+    code == "password_policy" -> "password_policy"
+    code == "signing_unavailable" -> "signing_unavailable"
+    status >= 500 -> "backend_unavailable"
+    status == 401 -> "auth"
+    status == 400 && op == "register" -> "registration_failed"
+    else -> "identity_failed"
+}
+
 class Vault(context: Context) {
     private val prefs = context.getSharedPreferences("private", 0)
     private val key by lazy {
@@ -114,10 +132,14 @@ class Network(val app: Context) {
                 .build()
         return http.newCall(req).execute().use {
             val body = it.body?.string().orEmpty()
+            if (!it.isSuccessful && path.endsWith("/identity")) {
+                val reason = runCatching { Obj(body).s("error") }.getOrDefault("")
+                throw ApiError(identityReason(it.code, reason, data.s("op")))
+            }
             if (!it.isSuccessful)
                 throw ApiError(
                     when (it.code) {
-                        401 -> if (path.endsWith("identity")) "auth" else "session"
+                        401 -> "session"
                         429 -> "rate"
                         else -> runCatching { Obj(body).s("message") }.getOrDefault("error")
                     }

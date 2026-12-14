@@ -469,7 +469,9 @@ fun Auth(vm: Model) {
                     password = it
                 }
                 if (mode != "Вход")
-                    Note("12–128 символов, буквы и цифры, минимум 6 разных символов.")
+                    Note(if (password.isNotEmpty() && !validPassword(password))
+                        "Проверьте пароль. Нужно 12–128 символов, хотя бы одна буква, цифра от 0 до 9 и минимум 6 разных символов."
+                    else "12–128 символов, буквы и цифры, минимум 6 разных символов.")
                 Action(
                     when (mode) {
                         "Вход" -> stringResource(R.string.sign_in)
@@ -477,7 +479,7 @@ fun Auth(vm: Model) {
                         else -> "Сменить пароль"
                     },
                     valid &&
-                        password.length in 12..128 &&
+                        (if (mode == "Вход") password.length in 12..128 else validPassword(password)) &&
                         (mode != "Регистрация" || name.isNotBlank()) &&
                         (mode != "Восстановление" || code.isNotBlank()) &&
                         !vm.busy,

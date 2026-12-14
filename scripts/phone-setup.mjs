@@ -106,10 +106,20 @@ let ready=false, refreshed=false, last=''
 for(let attempt=0;attempt<9&&!ready;attempt++){
  await new Promise(resolve=>setTimeout(resolve,5000))
  try {
-  const r=await fetch(project+'/functions/v1/identity',{method:'POST',redirect:'error',signal:AbortSignal.timeout(15000),headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify({op:'available',username:'check'+randomUUID().replaceAll('-','').slice(0,12)})})
+  const r=await fetch(project+'/functions/v1/identity',{method:'POST',redirect:'error',signal:AbortSignal.timeout(15000),headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify({op:'available',checkSigning:true,username:'check'+randomUUID().replaceAll('-','').slice(0,12)})})
   const answer=await r.json().catch(()=>null)
   ready=r.ok && typeof answer?.available==='boolean'
-  if(!ready){
+  if(ready){
+    // Compare the public half of the working signer with the keys published
+    // by this project. A SQL response alone doesn't prove sessions can be signed.
+    const signing=answer.signing
+    const keys=await fetch(project+'/auth/v1/.well-known/jwks.json',{redirect:'error',signal:AbortSignal.timeout(10000)})
+    const published=keys.ok?(await keys.json()).keys:[]
+    ready=!!signing && published.some(k=>k.alg==='ES256'&&k.kid===signing.kid&&k.x===signing.x&&k.y===signing.y)
+    if(!ready)last=signing?'SIGNING_KEY_NOT_PUBLISHED':'WAITING_FOR_IDENTITY_UPDATE'
+  }else if(answer?.error==='signing_unavailable'){
+    last='SIGNING_UNAVAILABLE'
+  }else{
     // Strict allowlist. Never emit raw headers, response bodies or credentials.
     const stage=String(answer?.stage||'')
     const label=/^(NO_SERVER_KEY|RPC_[0-9]{3}(_(PGRST002|PGRST106|PGRST202|42501|42P01))?)$/.test(stage)
@@ -124,6 +134,8 @@ for(let attempt=0;attempt<9&&!ready;attempt++){
    catch { console.warn('Не удалось обновить Data API. Проверьте Integrations → Data API → Settings и доступ к public.') }
  }
 }
+if(!ready && last.includes('SIGNING'))throw Error('Сервер не подтвердил подпись входа ('+last+'). Проверьте конфигурацию identity. Существующие аккаунты сохранены.')
+if(ready)console.log('Подпись ES256 проверена, открытый ключ совпадает с ключом проекта')
 if(!ready)throw Error('Проверка имени не прошла ('+last+'). Проверьте Data API и Edge Functions → identity → Logs. База сохранена.')
 appendFileSync(process.env.GITHUB_OUTPUT,'url='+project+'\nkey='+key+'\n')
-appendFileSync(process.env.GITHUB_STEP_SUMMARY,'## Проверка имени прошла\nДля первого входа установите APK из Blagogram-connected. Если приложение уже установлено, используйте эти публичные настройки.\n\n- URL: `'+project+'`\n- Publishable key: `'+key+'`\n\nПосле регистрации откройте Настройки → Настройка владельца сервера.\n')
+appendFileSync(process.env.GITHUB_STEP_SUMMARY,'## Проверки имени и подписи входа прошли\nДля первого входа установите APK из Blagogram-connected. Если приложение уже установлено, используйте эти публичные настройки.\n\n- URL: `'+project+'`\n- Publishable key: `'+key+'`\n\nПосле регистрации откройте Настройки → Настройка владельца сервера.\n')

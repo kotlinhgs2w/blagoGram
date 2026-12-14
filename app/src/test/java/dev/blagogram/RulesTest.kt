@@ -24,6 +24,26 @@ class RulesTest {
     }
 
     @Test
+    fun signupPolicy() {
+        assertTrue(validPassword("ЭтоПароль12345"))
+        assertTrue(validPassword("abcDEF123456"))
+        assertFalse(validPassword("aaaaaaaaaaaaa1"))
+        assertFalse(validPassword("abcdefghiJKLM"))
+        assertFalse(validPassword("123456789012"))
+        assertFalse(validPassword("abc123"))
+        assertFalse(validPassword("abc123" + "4".repeat(123)))
+    }
+
+    @Test
+    fun signupErrors() {
+        assertEquals("username_taken", identityReason(409, "username_taken", "register"))
+        assertEquals("registration_failed", identityReason(400, "identity", "register"))
+        assertEquals("signing_unavailable", identityReason(503, "signing_unavailable", "login"))
+        assertEquals("auth", identityReason(401, "identity", "login"))
+        assertEquals("rate", identityReason(429, "identity", "login"))
+    }
+
+    @Test
     fun requestIds() {
         assertEquals(2000, (1..2000).map { nonce() }.toSet().size)
     }
