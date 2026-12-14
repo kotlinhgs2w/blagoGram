@@ -148,5 +148,185 @@
     "path": "symbols/All-Seeing_Eye",
     "sha256": "d6443a87a292408fe5ebbed3d684a647f034705ff0316635f0af3846724b541c",
     "size": 25876
+  },
+  "EmoBoi": {
+    "path": "Plush Pepe/EmoBoi",
+    "sha256": "8bcfa20d82920eb04d9876cd4c611bcaa0dec55bedf674db4416d8f468c90213",
+    "size": 86602
+  },
+  "RedMenace": {
+    "path": "Plush Pepe/RedMenace",
+    "sha256": "12063061ec5350cf196d8ccc0e95aca99893d2125617724c68d358e548a22ef0",
+    "size": 88383
+  },
+  "ColdHeart": {
+    "path": "Plush Pepe/ColdHeart",
+    "sha256": "6eaeaaa46b8e097e08b628866591a5bc49bec57c4455ccf8abe0b762245175ba",
+    "size": 82688
+  },
+  "PinkGalaxy": {
+    "path": "Plush Pepe/PinkGalaxy",
+    "sha256": "d25d9cde1e99e40e00d97e76ce6871462af95be18d93e6d9bc9bab23351daf71",
+    "size": 96492
+  },
+  "Spectrum": {
+    "path": "Plush Pepe/Spectrum",
+    "sha256": "a23809c7f73d52d1aebac237d7ac1969e1e26b3e25309758a2772c201037f079",
+    "size": 110721
+  },
+  "SteelFrog": {
+    "path": "Plush Pepe/SteelFrog",
+    "sha256": "3cecb838c7760addef30ddd75dc83302c857add811a9e49ac47bb42232d53449",
+    "size": 103465
+  },
+  "PinkNeedle": {
+    "path": "Voodoo Doll/PinkNeedle",
+    "sha256": "096b991e1a51997f49379bbda71f8c044177a1f14a7979cc02360dcf05d7b9bf",
+    "size": 60914
+  },
+  "EmoCurse": {
+    "path": "Voodoo Doll/EmoCurse",
+    "sha256": "d33bdc9d0baa2dfda19bd99e76cd091b0422f3bd5fbc084fcc6d11bc9df27b01",
+    "size": 58896
+  },
+  "Vendetta": {
+    "path": "Voodoo Doll/Vendetta",
+    "sha256": "cd79c7663d4817468f77ab00e40dcfb12d748a65fcaf3917fc5147d0888a6427",
+    "size": 65037
+  },
+  "RoyalGold": {
+    "path": "Voodoo Doll/RoyalGold",
+    "sha256": "82cce72530264643dc1be06c6a8588dada164accc75349e3255bd2c3f34c4f5c",
+    "size": 66713
+  },
+  "Toxicity": {
+    "path": "Voodoo Doll/Toxicity",
+    "sha256": "78cb9a61cd5bed851f808cfc11661d6af26ba439ce1b36c47ffc849b5e84a7b2",
+    "size": 56776
+  },
+  "Doggfather": {
+    "path": "Snoop Dogg/Doggfather",
+    "sha256": "97805b1ab34ff78825ac17575106e8b168aad4f95ea5d91bf0d79fa77758ae01",
+    "size": 374281
+  },
+  "BlackDiamond": {
+    "path": "Snoop Dogg/BlackDiamond",
+    "sha256": "d74f85b44606e8db7efc914465221440da867ebe0573eb1467a0a218cd34bbc7",
+    "size": 424724
+  },
+  "Doberman": {
+    "path": "Snoop Dogg/Doberman",
+    "sha256": "0625477523b27655972569c301f426cfc1f740a949b6304034e6f556a4ce47ae",
+    "size": 255662
+  },
+  "ShowerCap": {
+    "path": "Snoop Dogg/ShowerCap",
+    "sha256": "fe9ade31e551cb00cdceaea906462ae8f881bde9cb30e881e1042117be0f376c",
+    "size": 370927
+  },
+  "PurpleHoodie": {
+    "path": "Snoop Dogg/PurpleHoodie",
+    "sha256": "ee44a180817f568cb228318d8c416bdceb1309f2be370ce6711dd8d989b62b91",
+    "size": 377385
+  },
+  "Pierrot": {
+    "path": "Jester Hat/Pierrot",
+    "sha256": "59b3d425c4ef7da910463262373c1fdc7a0b62c9787090d88ae072ee5e9f8a66",
+    "size": 70677
+  },
+  "HarleyQuinn": {
+    "path": "Jester Hat/HarleyQuinn",
+    "sha256": "0f4e2a027f08d296e76debb3924a60435b74530472b03a3ca4a9e6e1aed5e911",
+    "size": 82903
+  },
+  "NeonNight": {
+    "path": "Jester Hat/NeonNight",
+    "sha256": "1ece2d539f561e71bb71b216055474ef23cd09ab2728113842a283e9a93876ff",
+    "size": 91579
+  },
+  "Bleached": {
+    "path": "Jester Hat/Bleached",
+    "sha256": "94efc1e4020becb8f69870fce6bab07797ff66a937f28c7baec149dbd8c8e7e0",
+    "size": 68466
+  },
+  "CourtJester": {
+    "path": "Jester Hat/CourtJester",
+    "sha256": "d2906803b43472d4a72b9f98d71e3dd73c258d2b4f517d957808872e191cfb6e",
+    "size": 72901
+  },
+  "AppleDip": {
+    "path": "Ice Cream/AppleDip",
+    "sha256": "cea44d6681836e28d0b9bcda3e03219169d91120cf52703d7419d94485ee0796",
+    "size": 247988
+  },
+  "CrudeOil": {
+    "path": "Ice Cream/CrudeOil",
+    "sha256": "7566d0dd142adb86e09939a16a9004355593491e3162193ccea8f3d5872b42a4",
+    "size": 242395
+  },
+  "Cyclone": {
+    "path": "Ice Cream/Cyclone",
+    "sha256": "a18590cc90cc4bd5ea560e7921eb8050f0572245102548e082f9561f8fe9afd9",
+    "size": 148748
+  },
+  "Watermelon": {
+    "path": "Ice Cream/Watermelon",
+    "sha256": "2576a89f1646138f940bc25e8f23e25e990ce13fa5c088aa4f461b243a9423cd",
+    "size": 180311
+  },
+  "Whisker": {
+    "path": "Ice Cream/Whisker",
+    "sha256": "e259495855146d001790ef65a39ab52abd59b60cf9c2283f3bf6ed6b2dd2b65a",
+    "size": 211745
+  },
+  "Starlit": {
+    "path": "Ice Cream/Starlit",
+    "sha256": "c82687bf0c97ed79ef5a8baafe9ee0185c85ddcc84090f1d7abffa3f56e16983",
+    "size": 175096
+  },
+  "TrioScoop": {
+    "path": "Ice Cream/TrioScoop",
+    "sha256": "acb5ef1323b906c092aa8d3ae8070c9e593f6615eafab9c86281fb1c373ae9f8",
+    "size": 147220
+  },
+  "Amalgam": {
+    "path": "Plush Pepe/Amalgam",
+    "sha256": "736ec563324dfeeaee025dad1c3389b1bf7c1078ea72691b108ded158020dc04",
+    "size": 78249
+  },
+  "TwoFace": {
+    "path": "Plush Pepe/TwoFace",
+    "sha256": "721cb8223961e0ad67ad592dcaf0d8b52c8c70cac08d88b1b110f373b615004e",
+    "size": 87256
+  },
+  "RedPepple": {
+    "path": "Plush Pepe/RedPepple",
+    "sha256": "a7d2e0147d97f2ab5f1c4b698d324d4dc567be69513ad54edfdd18a48c772427",
+    "size": 88467
+  },
+  "FiftyShades": {
+    "path": "Plush Pepe/FiftyShades",
+    "sha256": "846df2447f3933738fb39be91cbc7ad273f4a66c9a823a58c645c43270af51a5",
+    "size": 87240
+  },
+  "Birmingham": {
+    "path": "Plush Pepe/Birmingham",
+    "sha256": "c08d0cac166f94166dba9a2a72d73bc22cec49145f9f56618775d6f60278b519",
+    "size": 84043
+  },
+  "Barcelona": {
+    "path": "Plush Pepe/Barcelona",
+    "sha256": "bd55ca8c27f49c49e804668469d070c128a79e5921217b3962081f7873d80565",
+    "size": 87270
+  },
+  "Milano": {
+    "path": "Plush Pepe/Milano",
+    "sha256": "ae68c84de176f78e7f59a10cc95ca0695172fb1b96a83120bb544d1b635fad33",
+    "size": 86043
+  },
+  "Frozen": {
+    "path": "Plush Pepe/Frozen",
+    "sha256": "43d88de8b19c142d896661906516f43d3a4b05e066f909897cdad2f80419ee3d",
+    "size": 95004
   }
 }

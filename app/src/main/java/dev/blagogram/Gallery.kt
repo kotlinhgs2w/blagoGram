@@ -1,6 +1,7 @@
 package dev.blagogram
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.LruCache
 import androidx.compose.foundation.*
@@ -35,6 +36,64 @@ val designs =
         "999Karat" to "Precious Peach · 999 Karat",
         "BlueLagoon" to "Magic Potion · Blue Lagoon",
         "AquaAtoll" to "Loot Bag · Aqua Atoll",
+        "EmoBoi" to "Plush Pepe · Emo Boi",
+        "RedMenace" to "Plush Pepe · Red Menace",
+        "ColdHeart" to "Plush Pepe · Cold Heart",
+        "PinkGalaxy" to "Plush Pepe · Pink Galaxy",
+        "Spectrum" to "Plush Pepe · Spectrum",
+        "SteelFrog" to "Plush Pepe · Steel Frog",
+        "PinkNeedle" to "Voodoo Doll · Pink Needle",
+        "EmoCurse" to "Voodoo Doll · Emo Curse",
+        "Vendetta" to "Voodoo Doll · Vendetta",
+        "RoyalGold" to "Voodoo Doll · Royal Gold",
+        "Toxicity" to "Voodoo Doll · Toxicity",
+        "Doggfather" to "Snoop Dogg · Doggfather",
+        "BlackDiamond" to "Snoop Dogg · Black Diamond",
+        "Doberman" to "Snoop Dogg · Doberman",
+        "ShowerCap" to "Snoop Dogg · Shower Cap",
+        "PurpleHoodie" to "Snoop Dogg · Purple Hoodie",
+        "Pierrot" to "Jester Hat · Pierrot",
+        "HarleyQuinn" to "Jester Hat · Harley Quinn",
+        "NeonNight" to "Jester Hat · Neon Night",
+        "Bleached" to "Jester Hat · Bleached",
+        "CourtJester" to "Jester Hat · Court Jester",
+        "AppleDip" to "Ice Cream · Apple Dip",
+        "CrudeOil" to "Ice Cream · Crude Oil",
+        "Cyclone" to "Ice Cream · Cyclone",
+        "Watermelon" to "Ice Cream · Watermelon",
+        "Whisker" to "Ice Cream · Whisker",
+        "Starlit" to "Ice Cream · Starlit",
+        "TrioScoop" to "Ice Cream · Trio Scoop",
+        "Amalgam" to "Plush Pepe · Amalgam",
+        "TwoFace" to "Plush Pepe · Two Face",
+        "RedPepple" to "Plush Pepe · Red Pepple",
+        "FiftyShades" to "Plush Pepe · Fifty Shades",
+        "Birmingham" to "Plush Pepe · Birmingham",
+        "Barcelona" to "Plush Pepe · Barcelona",
+        "Milano" to "Plush Pepe · Milano",
+        "Frozen" to "Plush Pepe · Frozen",
+        "IvorySmile" to "Маски · Фарфор",
+        "GoldenNight" to "Маски · Золотая ночь",
+        "KitsuneFlame" to "Маски · Кицунэ",
+        "PunkPack" to "Рюкзаки · Розовый панк",
+        "KittyPack" to "Рюкзаки · Мятные лапки",
+        "OrbitPack" to "Рюкзаки · Орбита",
+        "KittyCone" to "Рожки · Котёнок",
+        "ChocoEyes" to "Рожки · Шокоглаз",
+        "PartyGhost" to "Рожки · Привидение",
+    )
+val series = designs.keys.groupBy { designs.getValue(it).substringBefore(" · ") }
+private val localArt =
+    listOf(
+        "IvorySmile",
+        "GoldenNight",
+        "KitsuneFlame",
+        "PunkPack",
+        "KittyPack",
+        "OrbitPack",
+        "KittyCone",
+        "ChocoEyes",
+        "PartyGhost",
     )
 val backdrops =
     linkedMapOf(
@@ -63,6 +122,24 @@ private object Gallery {
     private val locks = Array(17) { kotlinx.coroutines.sync.Semaphore(1) }
     @Volatile private var manifest: Obj? = null
 
+    private var atlas: Bitmap? = null
+
+    @Synchronized
+    private fun sprite(ctx: Context, index: Int): ImageBitmap {
+        val sheet =
+            atlas
+                ?: ctx.assets
+                    .open("gifts.webp")
+                    .use { requireNotNull(BitmapFactory.decodeStream(it)) }
+                    .also { atlas = it }
+        val x = intArrayOf(0, 418, 832, 1254)
+        val y = intArrayOf(0, 410, 798, 1254)
+        val col = index % 3
+        val row = index / 3
+        return Bitmap.createBitmap(sheet, x[col], y[row], x[col + 1] - x[col], y[row + 1] - y[row])
+            .asImageBitmap()
+    }
+
     suspend fun get(ctx: Context, key: String): ImageBitmap? =
         withContext(Dispatchers.IO) {
             if (key.isBlank()) return@withContext null
@@ -70,6 +147,8 @@ private object Gallery {
                 bitmaps.get(key)?.let {
                     return@withContext it
                 }
+                val cell = localArt.indexOf(key)
+                if (cell >= 0) return@withContext sprite(ctx, cell).also { bitmaps.put(key, it) }
                 val index =
                     manifest
                         ?: Obj(
@@ -82,6 +161,10 @@ private object Gallery {
                 val file = File(ctx.cacheDir, "gift-" + row.s("sha256"))
                 val bytes =
                     if (file.isFile) file.readBytes()
+                    else if (
+                        key in designs && ctx.assets.list("models")?.contains("$key.png") == true
+                    )
+                        ctx.assets.open("models/$key.png").use { it.readBytes() }
                     else
                         limit.withPermit {
                             val url = base.toHttpUrlSafe(row.s("path"))
@@ -170,7 +253,9 @@ fun Art(i: Obj, large: Boolean = false, square: Boolean = false) {
     val model = code in designs
     val pic = if (model) imageLayer(code) else null
     Box(
-        (if (square) Modifier.fillMaxSize() else Modifier.fillMaxWidth().height(if (large) 214.dp else 144.dp)).clip(soft),
+        (if (square) Modifier.fillMaxSize()
+            else Modifier.fillMaxWidth().height(if (large) 214.dp else 144.dp))
+            .clip(soft),
         contentAlignment = Alignment.Center,
     ) {
         Backdrop(i.s("backdrop").ifEmpty { "Onyx_Black" }, i.s("pattern").ifEmpty { "Star" })
@@ -199,7 +284,10 @@ fun Art(i: Obj, large: Boolean = false, square: Boolean = false) {
         if (i.s("edition") != "")
             Text(
                 "#" + i.s("edition"),
-                Modifier.align(Alignment.TopEnd).padding(6.dp).background(Color(0x99000000),soft).padding(horizontal=5.dp,vertical=1.dp),
+                Modifier.align(Alignment.TopEnd)
+                    .padding(6.dp)
+                    .background(Color(0x99000000), soft)
+                    .padding(horizontal = 5.dp, vertical = 1.dp),
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White,

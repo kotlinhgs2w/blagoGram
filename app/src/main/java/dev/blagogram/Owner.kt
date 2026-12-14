@@ -1,10 +1,17 @@
 package dev.blagogram
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 
 @Composable
 fun OwnerPanel(vm: Model) {
@@ -97,10 +104,40 @@ fun OwnerPanel(vm: Model) {
                         Art(obj("art" to code, "backdrop" to bg, "pattern" to pattern), true)
                         when (tab) {
                             "Предмет" -> {
-                                Note("Модель")
-                                Chips(designs.values.toList(), designs.getValue(model)) { label ->
-                                    model = designs.entries.first { it.value == label }.key
+                                val group = designs.getValue(model).substringBefore(" · ")
+                                val options = series.getValue(group)
+                                Note("Серия · " + options.size + " моделей")
+                                Chips(series.keys.toList(), group) {
+                                    model = series.getValue(it).first()
                                 }
+                                key(group) {
+                                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        items(options, key = { it }) { option ->
+                                            Box(
+                                                Modifier.size(86.dp)
+                                                    .border(
+                                                        2.dp,
+                                                        if (option == model)
+                                                            MaterialTheme.colorScheme.primary
+                                                        else Color.Transparent,
+                                                        soft,
+                                                    )
+                                                    .clickable { model = option }
+                                                    .padding(4.dp)
+                                            ) {
+                                                Art(
+                                                    obj(
+                                                        "art" to option,
+                                                        "backdrop" to bg,
+                                                        "pattern" to pattern,
+                                                    ),
+                                                    square = true,
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                                Text(designs.getValue(model), fontWeight = FontWeight.Bold)
                             }
                             "Имя" ->
                                 Input("Имя · 2–4 символа", value) {

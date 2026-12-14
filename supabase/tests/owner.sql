@@ -71,6 +71,22 @@ begin
  assert blago('home')#>>'{me,frozen}'='false';
  perform blago('send',jsonb_build_object('chat',c,'body','after thaw','nonce',gen_random_uuid()));
 end $$;
+-- Check every new collection through the same grant and read APIs as the Android client.
+do $$
+declare b uuid; issued uuid; code text; payload jsonb;
+begin
+ b:=private.as_user('bobby');
+ perform private.as_user('alice');
+ assert (select count(*) from private.designs)=57;
+ foreach code in array array['Milano','FiftyShades','EmoCurse','Bleached','BlackDiamond','Watermelon','PunkPack','IvorySmile','KittyCone'] loop
+  payload:=jsonb_build_object('user','bobby','recipient',b,'nonce',gen_random_uuid(),'model',code,'backdrop','Onyx_Black','pattern','Crown');
+  issued:=(blago('grantItem',payload)->>'item')::uuid;
+  assert (blago('grantItem',payload)->>'item')::uuid=issued;
+  perform private.as_user('bobby');
+  assert (blago('market',jsonb_build_object('id',b))->'rows') @> jsonb_build_array(jsonb_build_object('id',issued,'art',code,'kind','gift'));
+  perform private.as_user('alice');
+ end loop;
+end $$;
 set role authenticated;
 do $$ begin
  begin perform private.dispatch('home','{}');raise exception 'direct call';exception when insufficient_privilege then null;end;
