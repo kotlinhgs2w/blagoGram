@@ -1,0 +1,60 @@
+name: Blagogram • Android launch test
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/device.yml"
+    branches: [main]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  launch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Locate last successful Android build from main
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/android.yml/runs?branch=main&event=push&status=success&per_page=1" --jq '.workflow_runs[0].id')
+          [[ "$id" =~ ^[0-9]+$ ]]
+          echo "run=$id" >> "$GITHUB_OUTPUT"
+          echo "Testing APK from https://github.com/$GITHUB_REPOSITORY/actions/runs/$id"
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.source.outputs.run }}
+          name: Blagogram-debug
+          path: apk
+      - name: Install and launch the actual APK on Android 11
+        run: |
+          set -eu
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          sudo setfacl -m "u:$(id -un):rw" /dev/kvm || sudo chown "$(id -un)" /dev/kvm
+          system="system-images;android-30;google_apis;x86_64"
+          sdkmanager --install "$system" "emulator" "platform-tools" >/dev/null
+          echo no | avdmanager create avd --name test --package "$system" --force
+          emulator @test -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -no-metrics > /tmp/avd.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          timeout 240 bash -c 'until adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; do sleep 3; done' || { tail -30 /tmp/avd.log; exit 1; }
+          adb shell input keyevent 82
+          adb install -r apk/app-debug.apk
+          adb shell dumpsys package dev.blagogram | grep versionName
+          adb shell am start -W dev.blagogram/.MainActivity
+          sleep 5
+          adb shell uiautomator dump /sdcard/screen.xml
+          adb pull /sdcard/screen.xml .
+          adb exec-out screencap -p > launch.png
+          grep -q 'package="dev.blagogram"' screen.xml
+          grep -q 'Blagogram' screen.xml
+          adb shell pidof dev.blagogram
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: First-launch
+          path: launch.png
+          retention-days: 7
+          if-no-files-found: ignore
