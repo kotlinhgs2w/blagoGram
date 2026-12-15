@@ -130,18 +130,29 @@ fun Room(vm: Model) {
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton({ vm.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Назад") }
-            Column(Modifier.weight(1f).clickable(enabled = !vm.frozen) { menu = true }) {
-                AccountLabel(c, c.s("title"), weight = FontWeight.Bold)
-                val typing = vm.room.s("typing")
-                Note(
-                    if (typing != "") "$typing печатает…"
-                    else
-                        when (c.s("kind")) {
-                            "dm" -> "@" + c.s("peer")
-                            "channel" -> "Канал"
-                            else -> "Группа"
-                        }
-                )
+            val peer = c.s("peer_id").takeIf { c.s("kind") == "dm" && it.isNotBlank() }
+            Row(
+                Modifier.weight(1f).clickable(enabled = !vm.frozen) {
+                    if (peer != null) vm.go("Профиль", obj("id" to peer))
+                    else menu = true
+                },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(9.dp),
+            ) {
+                if (peer != null) Face(vm, c, 40)
+                Column(Modifier.weight(1f)) {
+                    AccountLabel(c, c.s("title"), weight = FontWeight.Bold)
+                    val typing = vm.room.s("typing")
+                    Note(
+                        if (typing != "") "$typing печатает…"
+                        else
+                            when (c.s("kind")) {
+                                "dm" -> "@" + c.s("peer")
+                                "channel" -> "Канал"
+                                else -> "Группа"
+                            }
+                    )
+                }
             }
             IconButton({
                 searching = !searching
@@ -313,8 +324,6 @@ fun Room(vm: Model) {
     if (vm.frozen) return
     if (menu)
         DialogBox(c.s("title"), { menu = false }) {
-            if (c.s("peer_id") != "")
-                Action("Профиль и звонки") { vm.go("Профиль", obj("id" to c.s("peer_id"))) }
             if (owner && c.s("kind") != "dm") {
                 var user by remember { mutableStateOf("") }
                 Input("Имя пользователя", user) { user = it.removePrefix("@") }
