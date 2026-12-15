@@ -54,7 +54,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-val violet = Color(0xFF5742D7)
+val violet = Color(0xFF1388CF)
 val mint = Color(0xFFADFFDF)
 val soft = RoundedCornerShape(22.dp)
 
@@ -153,7 +153,13 @@ fun Face(vm: Model, p: Obj, size: Int = 50) {
     val brush =
         Brush.linearGradient(
             if (p.s("accent") == "mint") listOf(Color(0xFF187C77), Color(0xFF34BB94))
-            else listOf(violet, Color(0xFF9981F6))
+            else when ((text.hashCode() and Int.MAX_VALUE) % 5) {
+                0 -> listOf(Color(0xFFED8875), Color(0xFFCE4366))
+                1 -> listOf(Color(0xFFBE83F5), Color(0xFF6946C2))
+                2 -> listOf(Color(0xFF47CBD1), Color(0xFF0A8484))
+                3 -> listOf(Color(0xFFFFB459), Color(0xFFDF6226))
+                else -> listOf(Color(0xFF5EBFF8), Color(0xFF1872CA))
+            }
         )
     Box(
         Modifier.size(size.dp).clip(CircleShape).background(brush),
@@ -233,7 +239,7 @@ fun Banner(title: String, sub: String) {
     Column(
         Modifier.fillMaxWidth()
             .clip(soft)
-            .background(Brush.linearGradient(listOf(Color(0xFF332878), violet, Color(0xFF7964EF))))
+            .background(Brush.linearGradient(listOf(Color(0xFF115296), violet, Color(0xFF27B3BA))))
             .padding(22.dp)
     ) {
         Text(
@@ -254,6 +260,7 @@ fun Banner(title: String, sub: String) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun App(vm: Model) {
     val dark = vm.theme == 2 || (vm.theme == 0 && isSystemInDarkTheme())
@@ -261,14 +268,14 @@ fun App(vm: Model) {
     val palette =
         if (dark)
             darkColorScheme(
-                primary = Color(0xFFC1B6FF),
-                background = Color(0xFF10101B),
-                surface = Color(0xFF1D1D2D),
+                primary = Color(0xFF60BEFF),
+                background = Color(0xFF10161E),
+                surface = Color(0xFF1B2531),
             )
         else
             lightColorScheme(
                 primary = if (custom) Color(0xFF12745F) else violet,
-                background = if (custom) Color(0xFFEBFCF4) else Color(0xFFF3F4FB),
+                background = if (custom) Color(0xFFEBFCF4) else Color(0xFFF1F2F6),
                 surface = Color.White,
             )
     MaterialTheme(colorScheme = palette) {
@@ -277,25 +284,9 @@ fun App(vm: Model) {
                 if (vm.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                 if (!vm.authenticated) Auth(vm)
                 else {
-                    val labels =
-                        listOf(
-                            R.string.chats,
-                            R.string.contacts,
-                            R.string.calls,
-                            R.string.market,
-                            R.string.account,
-                        )
-                    val pages = listOf("Чаты", "Контакты", "Звонки", "Маркет", "Я")
-                    val icons =
-                        listOf(
-                            Icons.Default.Email,
-                            Icons.Default.Person,
-                            Icons.Default.Call,
-                            Icons.Default.ShoppingCart,
-                            Icons.Default.AccountCircle,
-                        )
-                    val root = vm.page in pages && vm.stack.isEmpty()
-                    BackHandler(!root) { vm.back() }
+                    val root = vm.page in mainTabs && vm.stack.isEmpty()
+                    BackHandler(!root || vm.page != "Чаты") { vm.back() }
+                    val dock = root && !vm.frozen && !WindowInsets.isImeVisible
                     if (vm.frozen)
                         Surface(
                             color = palette.errorContainer,
@@ -315,28 +306,16 @@ fun App(vm: Model) {
                                 TextButton({ vm.logout() }) { Text("Выйти") }
                             }
                         }
-                    if (vm.page != "room")
-                        Row(
-                            Modifier.fillMaxWidth().padding(12.dp, 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            if (!root)
-                                IconButton({ vm.back() }) {
-                                    Icon(Icons.AutoMirrored.Filled.ArrowBack, "Назад")
-                                }
-                            else Image(painterResource(R.drawable.mark), null, Modifier.size(35.dp))
-                            Spacer(Modifier.width(10.dp))
-                            Box(Modifier.weight(1f)) {
-                                Title(
-                                    if (vm.page == "Я") stringResource(R.string.profile)
-                                    else vm.page
-                                )
+                    if (vm.page != "room" && (!root || vm.page == "Контакты" || vm.frozen))
+                        Row(Modifier.fillMaxWidth().padding(8.dp, 3.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            if (!root) IconButton({ vm.back() }) {
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Назад")
+                            } else Spacer(Modifier.size(48.dp))
+                            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                                Text(vm.page, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                             }
                             IconButton({ vm.refresh() }) { Icon(Icons.Default.Refresh, "Обновить") }
-                            if (root && !vm.frozen)
-                                IconButton({ vm.go("Настройки") }) {
-                                    Icon(Icons.Default.Settings, stringResource(R.string.settings))
-                                }
                         }
                     if (vm.offline)
                         Text(
@@ -344,7 +323,7 @@ fun App(vm: Model) {
                             Modifier.padding(10.dp),
                             color = palette.error,
                         )
-                    Box(Modifier.weight(1f)) {
+                    GlassFrame(vm, dock) {
                         key(vm.page, vm.id, vm.frozen) {
                             when (vm.page) {
                                 "Управление" -> OwnerPanel(vm)
@@ -353,30 +332,15 @@ fun App(vm: Model) {
                                 "Контакты" -> Contacts(vm)
                                 "Профиль",
                                 "Я" -> Profile(vm)
-                                "Настройки",
+                                "Настройки" -> Preferences(vm)
+                                "Аккаунт",
+                                "Оформление",
                                 "Сессии" -> Settings(vm)
                                 "Звонки" -> Calls(vm)
                                 else -> Economy(vm)
                             }
                         }
                     }
-                    if (root && !vm.frozen)
-                        NavigationBar(containerColor = palette.surface) {
-                            pages.forEachIndexed { i, page ->
-                                NavigationBarItem(
-                                    vm.page == page,
-                                    { vm.go(page, root = true) },
-                                    { Icon(icons[i], page) },
-                                    label = {
-                                        Text(
-                                            stringResource(labels[i]),
-                                            fontSize = 10.sp,
-                                            maxLines = 1,
-                                        )
-                                    },
-                                )
-                            }
-                        }
                     if (vm.recovery.isNotEmpty())
                         DialogBox("Код восстановления", { vm.recovery = "" }) {
                             Text(
@@ -409,7 +373,7 @@ fun Auth(vm: Model) {
     Scroll {
         Spacer(Modifier.height(26.dp))
         Image(painterResource(R.drawable.mark), null, Modifier.size(76.dp))
-        Text("Blagogram", fontSize = 38.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1).sp)
+        Text("Blagogram Beta", fontSize = 36.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1).sp)
         Text(
             "YOUR DIGITAL WORLD",
             letterSpacing = 2.sp,

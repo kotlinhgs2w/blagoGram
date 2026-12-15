@@ -20,6 +20,7 @@ class Model(app: Application) : AndroidViewModel(app) {
 
     var authenticated by mutableStateOf(uid.isNotEmpty())
     var configured by mutableStateOf(validProject(net.url, net.key))
+    var glass by mutableStateOf(net.prefs.getBoolean("glass", true))
     var theme by mutableStateOf(net.prefs.getInt("theme", 0))
     var wallpaper by mutableStateOf(net.prefs.getString("wallpaper", "").orEmpty())
     var motif by mutableStateOf(net.prefs.getString("motif", "Star").orEmpty())
@@ -316,7 +317,7 @@ class Model(app: Application) : AndroidViewModel(app) {
 
     fun openFile(m: Obj) = runAction {
         val uri =
-            FileProvider.getUriForFile(net.app, "dev.blagogram.files", net.download(m.s("path")))
+            FileProvider.getUriForFile(net.app, net.app.packageName + ".files", net.download(m.s("path")))
         val intent =
             Intent(Intent.ACTION_VIEW)
                 .setDataAndType(uri, m.s("mime"))

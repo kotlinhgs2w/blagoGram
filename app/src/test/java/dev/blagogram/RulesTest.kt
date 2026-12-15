@@ -75,6 +75,14 @@ class RulesTest {
     }
 
     @Test
+    fun betaNavigation() {
+        assertEquals(listOf("Чаты", "Контакты", "Настройки", "Я"), mainTabs)
+        assertEquals("", unreadLabel(0))
+        assertEquals("12", unreadLabel(12))
+        assertEquals("99+", unreadLabel(100))
+    }
+
+    @Test
     fun requestIds() {
         assertEquals(2000, (1..2000).map { nonce() }.toSet().size)
     }

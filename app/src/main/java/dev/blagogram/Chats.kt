@@ -18,7 +18,10 @@ import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.*
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.shape.CircleShape
 import java.io.File
 
 @Composable
@@ -36,44 +39,106 @@ fun Chats(vm: Model) {
                 } &&
                 (it.s("title") + " " + it.s("last")).contains(search, true)
         }
-    LazyColumn(
-        Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(9.dp),
-    ) {
-        item {
-            Input("Поиск по чатам", search) { search = it }
-            Chips(listOf("Все", "Группы", "Каналы", "Архив"), filter) { filter = it }
-            if (!vm.frozen) Action("＋  Начать общение") { mode = "Личный" }
-        }
-        if (chats.isEmpty())
+    val surface = MaterialTheme.colorScheme.surface
+    val accent = MaterialTheme.colorScheme.primary
+    val recent = vm.home.rows("chats").filter { !it.b("archived") && it.s("kind") == "dm" }
+        .sortedByDescending { it.s("updated") }.take(12)
+    var menuOpen by remember { mutableStateOf(false) }
+    Box(Modifier.fillMaxSize().background(surface)) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = if (vm.frozen) 12.dp else 150.dp)) {
             item {
-                Sheet {
-                    Title(if (vm.me.length() == 0) "Подключение…" else "Здесь пока тихо")
-                    if (!vm.frozen)
-                        Text("Найдите собеседника по имени пользователя или создайте группу.")
-                    if (!vm.frozen) TextButton({ vm.go("Контакты") }) { Text("Найти людей") }
+                Row(Modifier.fillMaxWidth().padding(start = 18.dp,end = 6.dp,top = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Text("Blagogram", color = accent, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                    Text("BETA",Modifier.padding(start = 7.dp).background(accent.copy(.1f),CircleShape)
+                        .padding(horizontal = 7.dp, vertical = 1.dp),color = accent, fontSize = 10.sp,
+                        lineHeight = 16.sp,fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.weight(1f))
+                    Box {
+                        IconButton({ menuOpen = true }) { Icon(Icons.Default.MoreVert,"Меню") }
+                        DropdownMenu(menuOpen, { menuOpen = false }) {
+                            DropdownMenuItem({ Text("Обновить") }, { menuOpen = false; vm.refresh() })
+                            if (!vm.frozen) {
+                                listOf("Звонки","Маркет","Blago").forEach { dest ->
+                                    DropdownMenuItem({ Text(dest) }, { menuOpen = false; vm.go(dest) })
+                                }
+                            }
+                        }
+                    }
                 }
             }
-        items(chats, { it.s("id") }) { c ->
-            val draft =
-                remember(c.s("id")) { vm.net.vault.read("draft/" + vm.uid + "/" + c.s("id")) }
-            val prefix =
-                when (c.s("kind")) {
-                    "channel" -> "Канал · "
-                    "group" -> "Группа · "
-                    else -> ""
+            if (search.isEmpty() && filter == "Все" && !vm.frozen) item {
+                LazyRow(contentPadding = PaddingValues(horizontal = 8.dp,vertical = 6.dp)) {
+                    item {
+                        RecentFace(vm,vm.me,"Профиль") { vm.go("Я",root = true) }
+                    }
+                    items(recent,key = { it.s("id") }) { c ->
+                        RecentFace(vm,c,c.s("title")) { vm.go("room",c) }
+                    }
                 }
-            Tile(
-                (if (c.b("pinned")) "◆ " else "") + c.s("title"),
-                if (draft != "") "Черновик · $draft" else prefix + c.s("last"),
-                if (c.optInt("unread") > 0) c.s("unread") else "",
-                { Face(vm, c) },
-                person = c,
-            ) {
-                vm.go("room", c)
+            }
+            item {
+                Column(Modifier.padding(12.dp,8.dp),verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    SearchPill(search,"Поиск чатов") { search = it }
+                    Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.onSurface.copy(.045f),
+                        CircleShape).horizontalScroll(rememberScrollState()).padding(3.dp)) {
+                        listOf("Все","Группы","Каналы","Архив").forEach { tab ->
+                            val on = filter == tab
+                            Text(if(tab == "Все") "Все чаты" else tab,
+                                Modifier.clip(CircleShape).background(if(on) accent.copy(.13f) else Color.Transparent)
+                                    .clickable { filter = tab }.padding(13.dp,6.dp),
+                                color = if(on) accent else MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontSize = 13.sp,fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
+            }
+            if (chats.isEmpty()) item {
+                Column(Modifier.fillMaxWidth().padding(24.dp),horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(when {
+                        vm.me.length()==0 -> "Подключение…"
+                        search.isNotEmpty() -> "Ничего не найдено"
+                        filter == "Все" -> "Здесь пока тихо"
+                        else -> "Папка пуста"
+                    }, fontWeight = FontWeight.SemiBold,fontSize = 18.sp)
+                    if (!vm.frozen) TextButton({ vm.go("Контакты",root = true) }) { Text("Найти собеседника") }
+                }
+            }
+            items(chats, key = { it.s("id") }) { c ->
+                val draft = remember(c.s("id")) { vm.net.vault.read("draft/" + vm.uid + "/" + c.s("id")) }
+                val time = stamp(c.s("updated"))
+                val unread = unreadLabel(c.optInt("unread"))
+                Row(Modifier.fillMaxWidth().clickable { vm.go("room",c) }.padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+                    Face(vm,c,54)
+                    Column(Modifier.weight(1f)) {
+                        Row(Modifier.fillMaxWidth().padding(top = 12.dp),verticalAlignment = Alignment.CenterVertically) {
+                            AccountLabel(c,c.s("title"),Modifier.weight(1f),size = 16.sp,weight = FontWeight.Bold)
+                            Text((if (c.b("pinned")) "◆ " else "") +
+                                if (time.take(5) == stamp(java.time.Instant.now().toString()).take(5)) time.takeLast(5)
+                                else time.take(5),fontSize = 12.sp,color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Row(Modifier.fillMaxWidth().padding(top = 3.dp,bottom = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Text(if (draft.isNotBlank()) "Черновик · $draft" else c.s("last").ifBlank {
+                                when (c.s("kind")) { "channel" -> "Канал"; "group" -> "Группа"; else -> "Начать диалог" }
+                            },Modifier.weight(1f),maxLines = 1,overflow = TextOverflow.Ellipsis,
+                                color = if(draft.isNotBlank()) accent else MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontSize = 15.sp)
+                            if (unread.isNotEmpty()) Text(unread,Modifier.background(accent,CircleShape)
+                                .padding(horizontal = 7.dp,vertical = 1.dp),color = MaterialTheme.colorScheme.onPrimary,
+                                fontWeight = FontWeight.Bold,fontSize = 12.sp,lineHeight = 17.sp)
+                        }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(.07f))
+                    }
+                }
             }
         }
+        if (!vm.frozen) FloatingActionButton(
+            onClick = { mode = "Личный" },
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp,bottom = dockSpace),
+            shape = CircleShape, containerColor = accent,contentColor = MaterialTheme.colorScheme.onPrimary
+        ) { Icon(Icons.Default.Add,"Новый чат") }
     }
     if (mode != "")
         DialogBox("Новый чат", { mode = "" }) {
@@ -443,5 +508,16 @@ fun Recorder(vm: Model, chat: String) {
             Action("Остановить и отправить") { finish(true) }
             Note("Закройте окно, чтобы отменить запись.")
         }
+    }
+}
+
+@Composable
+private fun RecentFace(vm: Model, p: Obj, label: String, click: () -> Unit) {
+    Column(Modifier.width(72.dp).clip(soft).clickable(onClick = click),
+        horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.border(2.dp, Brush.linearGradient(listOf(violet,Color(0xFF22C8A6))),
+            CircleShape).padding(4.dp)) { Face(vm,p,48) }
+        Text(label,Modifier.padding(horizontal = 3.dp),maxLines = 1,
+            overflow = TextOverflow.Ellipsis,fontSize = 12.sp,fontWeight = FontWeight.Medium)
     }
 }

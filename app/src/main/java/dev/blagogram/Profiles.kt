@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
@@ -23,12 +25,26 @@ import androidx.compose.ui.unit.*
 @Composable
 fun Contacts(vm: Model) {
     Scroll {
-        Input("Имя, @username или номер", vm.query) { vm.search(it.removePrefix("@")) }
+        SearchPill(vm.query,"Имя, @username или номер") { vm.search(it.removePrefix("@")) }
+        GroupCard {
+            Shortcut(Icons.Default.Call,Color(0xFF31B258),"Недавние звонки") { vm.go("Звонки") }
+            Shortcut(Icons.Default.Person,violet,"Поделиться профилем") {
+                val share = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(android.content.Intent.EXTRA_TEXT, "Найди меня в Blagogram · @" + vm.me.s("username"))
+                }
+                vm.net.app.startActivity(android.content.Intent.createChooser(share,"Поделиться")
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
+        }
+        GroupCard {
+        Text(if (vm.query.isBlank()) "Мои контакты" else "Результаты поиска",
+            Modifier.padding(16.dp,12.dp),fontWeight = FontWeight.SemiBold,color = MaterialTheme.colorScheme.primary)
         if (vm.other.rows().isEmpty())
-            Note(
+            Box(Modifier.padding(16.dp)) { Note(
                 if (vm.query.isBlank()) "Введите имя, чтобы добавить контакт."
                 else "Совпадений пока нет"
-            )
+            ) }
         vm.other.rows().forEach { p ->
             Tile(
                 p.s("name") + (if (p.b("premium")) " ✦" else ""),
@@ -40,6 +56,8 @@ fun Contacts(vm: Model) {
                 vm.go("Профиль", p)
             }
         }
+        }
+        Spacer(Modifier.height(dockSpace))
     }
 }
 
@@ -75,44 +93,29 @@ fun Profile(vm: Model) {
     var report by remember { mutableStateOf(false) }
     var publishedOnly by remember { mutableStateOf(false) }
     val grid = if (publishedOnly) gifts.filter { it.b("displayed") } else gifts
-    val cover = gifts.firstOrNull { it.b("displayed") }
+
     LazyVerticalGrid(
         columns = GridCells.Fixed(3),
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(12.dp),
+        contentPadding = PaddingValues(12.dp,12.dp,12.dp,if (vm.page == "Я") dockSpace else 12.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Box(Modifier.fillMaxWidth().clip(soft), contentAlignment = Alignment.Center) {
-                    Box(Modifier.matchParentSize()) {
-                        Backdrop(
-                            cover?.s("backdrop") ?: "Dark_Lilac",
-                            cover?.s("pattern") ?: "Star",
-                        )
-                        Box(
-                            Modifier.fillMaxSize()
-                                .background(
-                                    Brush.verticalGradient(
-                                        listOf(Color.Transparent, Color(0xD5090817))
-                                    )
-                                )
-                        )
-                    }
-                    Column(
-                        Modifier.padding(18.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Face(vm, p, 82)
-                        AccountLabel(
-                            p, p.s("name") + if (p.b("premium")) " ✦" else "",
-                            color = Color.White, size = 23.sp, weight = FontWeight.Bold, lines = 2,
-                        )
-                        AccountLabel(p, "@" + name, color = Color(0xFFE2DAFF), weight = FontWeight.Normal)
-                        if (p.s("status").isNotBlank()) Text(p.s("status"), color = Color.White)
-                    }
+                Column(Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Face(vm,p,98)
+                    AccountLabel(p, p.s("name") + if (p.b("premium")) " ✦" else "",
+                        size = 23.sp, weight = FontWeight.Bold, lines = 2)
+                    AccountLabel(p, "@" + name, color = MaterialTheme.colorScheme.primary, weight = FontWeight.Normal)
+                    if (p.s("status").isNotBlank()) Note(p.s("status"))
+                }
+                if (own) Row(Modifier.fillMaxWidth(),horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    ProfileShortcut(Icons.Default.Edit,"Изменить") { vm.go("Аккаунт") }
+                    ProfileShortcut(Icons.Default.ShoppingCart,"Маркет") { vm.go("Маркет") }
+                    ProfileShortcut(Icons.Default.Settings,"Настройки") { vm.go("Настройки",root = true) }
                 }
                 if (handles.isNotEmpty() || p.s("bio").isNotBlank())
                     Sheet {
@@ -235,7 +238,7 @@ fun Profile(vm: Model) {
             }
         }
         item(span = { GridItemSpan(maxLineSpan) }) {
-            if (own) TextButton({ vm.go("Настройки") }) { Text("Изменить профиль") }
+            if (own) TextButton({ vm.go("Аккаунт") }) { Text("Изменить профиль") }
             else TextButton({ report = true }) { Text("Пожаловаться") }
         }
     }
@@ -343,7 +346,13 @@ fun Settings(vm: Model) {
         }
     }
     Scroll {
-        Sheet {
+        if (vm.page == "Оформление") {
+            Sheet {
+            SwitchLine("Liquid Glass", vm.glass) {
+                vm.glass = it
+                vm.net.prefs.edit().putBoolean("glass",it).apply()
+            }
+            Note("Размытие под нижней панелью на Android 12 и новее")
             Note("Оформление")
             val themes =
                 listOf("Система", "Светлая", "Тёмная") +
@@ -351,6 +360,9 @@ fun Settings(vm: Model) {
             Chips(themes, themes.getOrElse(vm.theme) { themes.first() }) {
                 vm.setStyle(themes.indexOf(it))
             }
+        }
+            WallpaperSettings(vm)
+            return@Scroll
         }
         Sheet {
             val preview = avatar
@@ -396,9 +408,5 @@ fun Settings(vm: Model) {
                 }
             }
         }
-        WallpaperSettings(vm)
-        OwnerBinding(vm)
-        Tile("Активные сессии") { vm.go("Сессии") }
-        TextButton({ vm.logout() }) { Text(stringResource(R.string.logout)) }
     }
 }
