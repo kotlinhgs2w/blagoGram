@@ -30,7 +30,9 @@ fun Obj.b(k: String) = optBoolean(k)
 
 fun Obj.rows(k: String = "rows"): List<Obj> {
     val a = optJSONArray(k) ?: return emptyList()
-    return List(a.length()) { a.getJSONObject(it) }
+    return List(a.length()) { a.getJSONObject(it) }.filterNot {
+        (k == "gifts" || k == "stickers" || it.s("kind") == "gift") && it.s("art") in retiredModels
+    }
 }
 
 fun nonce() = UUID.randomUUID().toString()

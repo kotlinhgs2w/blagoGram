@@ -16,10 +16,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
 
 @Composable
-fun SearchPill(value: String, hint: String, change: (String) -> Unit) {
+fun SearchPill(value: String, hint: String, modifier: Modifier = Modifier, change: (String) -> Unit) {
     val ink = MaterialTheme.colorScheme.onSurface
     BasicTextField(value, change, singleLine = true,
-        modifier = Modifier.fillMaxWidth().background(ink.copy(.055f), CircleShape),
+        modifier = modifier.fillMaxWidth().background(ink.copy(.055f), CircleShape),
         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
         textStyle = MaterialTheme.typography.bodyLarge.copy(color = ink),
         decorationBox = { inner ->

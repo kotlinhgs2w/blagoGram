@@ -5,6 +5,14 @@ import org.junit.Test
 
 class RulesTest {
     @Test
+    fun newConversationInputs() {
+        assertEquals("Bob", peopleQuery(" @Bob "))
+        assertEquals("", peopleQuery("@"))
+        assertEquals(listOf("bob","alice"), memberNames(" @BOB, bob, @Alice "))
+        assertTrue(memberNames("").isEmpty())
+    }
+
+    @Test
     fun collectibleNumbersKeepLeadingZeros() {
         assertEquals("+888 0404 0888", formatCollectibleNumber("+88804040888"))
         assertEquals("+888 0000 1234 5678", formatCollectibleNumber("+888000012345678"))
@@ -61,8 +69,16 @@ class RulesTest {
 
     @Test
     fun catalogSizes() {
-        assertEquals(194, designs.size)
-        assertEquals(6, series.getValue("Факелы").size)
+        assertEquals(455, designs.size)
+        assertEquals(18, retiredModels.size)
+        assertTrue(retiredModels.none { it in designs })
+        assertTrue(listOf("Факелы","Рожки","Маски","Скакуны","Рюкзаки").none { it in series })
+        assertEquals(42, series.getValue("Resistance Dog").size)
+        assertEquals(39, series.getValue("Mood Pack").size)
+        assertEquals(60, series.getValue("Pet Snake").size)
+        assertEquals(50, series.getValue("Snoop Cigar").size)
+        assertEquals(37, series.getValue("Top Hat").size)
+        assertEquals(51, series.getValue("Lol Pop").size)
         assertEquals(50, series.getValue("Stellar Rocket").size)
     }
 

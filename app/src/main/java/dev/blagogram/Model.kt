@@ -96,9 +96,10 @@ class Model(app: Application) : AndroidViewModel(app) {
     }
 
     private fun open(dest: String, item: Obj) {
+        searchJob?.cancel()
         page = dest
         target = item
-        query = ""
+        query = if (dest in peoplePages) item.s("peopleQuery") else ""
         before = ""
         highlight = ""
         room = Obj()
@@ -117,6 +118,10 @@ class Model(app: Application) : AndroidViewModel(app) {
     }
 
     fun search(s: String) {
+        if (page in peoplePages) {
+            target.put("peopleQuery", s)
+            other = Obj()
+        }
         query = s
         before = ""
         searchJob?.cancel()
@@ -302,6 +307,8 @@ class Model(app: Application) : AndroidViewModel(app) {
                         )
                     "Управление" -> net.rpc("ownerLog")
                     "Контакты" -> net.rpc("people", param)
+                    "Поиск людей" -> if (q.isBlank()) Obj() else net.rpc("people", param)
+                    "Новое сообщение", "Новая группа", "Новый канал" -> net.rpc("people")
                     "Я", "Профиль" -> {
                         val profileId = if (dest == "Я") user else key
                         val profile = if (profileId == user) Obj() else net.rpc("person", param)

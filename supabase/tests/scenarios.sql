@@ -17,6 +17,10 @@ begin
  perform blago('profile','{"name":"Алиса","bio":"Привет","visible":true,"contacts_only":false,"status":"Дома"}');
  perform blago('contact',jsonb_build_object('id',b));
  assert jsonb_array_length(blago('people')->'rows')=1;
+ assert blago('people')#>>'{rows,0,username}'='bobby';
+ assert blago('people','{"q":"CaRoL"}')#>>'{rows,0,username}'='carol';
+ assert blago('people','{"q":"alice"}')->>'rows' is null;
+ assert blago('person',jsonb_build_object('id',z))->>'username'='carol';
  assert blago('person',jsonb_build_object('id',b))->>'username'='bobby';
  perform blago('sessions');
  c:=(blago('dm','{"user":"bobby"}')->>'id')::uuid;

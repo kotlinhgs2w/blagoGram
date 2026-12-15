@@ -27,7 +27,6 @@ import java.io.File
 @Composable
 fun Chats(vm: Model) {
     var filter by remember { mutableStateOf("Все") }
-    var mode by remember { mutableStateOf("") }
     var search by remember { mutableStateOf("") }
     val chats =
         vm.home.rows("chats").filter {
@@ -37,7 +36,7 @@ fun Chats(vm: Model) {
                     "Каналы" -> it.s("kind") == "channel"
                     else -> true
                 } &&
-                (it.s("title") + " " + it.s("last")).contains(search, true)
+                (it.s("title") + " @" + it.s("peer") + " " + it.s("last")).contains(search, true)
         }
     val surface = MaterialTheme.colorScheme.surface
     val accent = MaterialTheme.colorScheme.primary
@@ -54,6 +53,9 @@ fun Chats(vm: Model) {
                         .padding(horizontal = 7.dp, vertical = 1.dp),color = accent, fontSize = 10.sp,
                         lineHeight = 16.sp,fontWeight = FontWeight.Bold)
                     Spacer(Modifier.weight(1f))
+                    if (!vm.frozen) IconButton({ vm.go("Поиск людей") }) {
+                        Icon(Icons.Default.Search,"Поиск людей")
+                    }
                     Box {
                         IconButton({ menuOpen = true }) { Icon(Icons.Default.MoreVert,"Меню") }
                         DropdownMenu(menuOpen, { menuOpen = false }) {
@@ -101,7 +103,7 @@ fun Chats(vm: Model) {
                         filter == "Все" -> "Здесь пока тихо"
                         else -> "Папка пуста"
                     }, fontWeight = FontWeight.SemiBold,fontSize = 18.sp)
-                    if (!vm.frozen) TextButton({ vm.go("Контакты",root = true) }) { Text("Найти собеседника") }
+                    if (!vm.frozen) TextButton({ vm.go("Поиск людей") }) { Text("Найти собеседника") }
                 }
             }
             items(chats, key = { it.s("id") }) { c ->
@@ -135,32 +137,11 @@ fun Chats(vm: Model) {
             }
         }
         if (!vm.frozen) FloatingActionButton(
-            onClick = { mode = "Личный" },
+            onClick = { vm.go("Новое сообщение") },
             modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp,bottom = dockSpace),
             shape = CircleShape, containerColor = accent,contentColor = MaterialTheme.colorScheme.onPrimary
-        ) { Icon(Icons.Default.Add,"Новый чат") }
+        ) { Icon(Icons.Default.Add,"Новое сообщение") }
     }
-    if (mode != "")
-        DialogBox("Новый чат", { mode = "" }) {
-            var users by remember { mutableStateOf("") }
-            var name by remember { mutableStateOf("") }
-            Chips(listOf("Личный", "Группа", "Канал"), mode) { mode = it }
-            if (mode != "Личный") Input("Название", name) { name = it.take(80) }
-            Input(if (mode == "Личный") "Имя пользователя" else "Участники через запятую", users) {
-                users = it.replace("@", "")
-            }
-            Action("Создать", if (mode == "Личный") users.isNotBlank() else name.isNotBlank()) {
-                vm.create(
-                    when (mode) {
-                        "Личный" -> "dm"
-                        "Канал" -> "channel"
-                        else -> "group"
-                    },
-                    obj("user" to users, "members" to users, "title" to name),
-                )
-                mode = ""
-            }
-        }
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)

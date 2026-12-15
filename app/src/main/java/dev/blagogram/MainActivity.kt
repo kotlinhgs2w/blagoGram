@@ -312,7 +312,7 @@ fun App(vm: Model) {
                                 TextButton({ vm.logout() }) { Text("Выйти") }
                             }
                         }
-                    if (vm.page != "room" && (!root || vm.page == "Контакты" || vm.frozen))
+                    if (vm.page !in peoplePages && vm.page != "room" && (!root || vm.page == "Контакты" || vm.frozen))
                         Row(Modifier.fillMaxWidth().padding(8.dp, 3.dp),
                             verticalAlignment = Alignment.CenterVertically) {
                             if (!root) IconButton({ vm.back() }) {
@@ -336,6 +336,7 @@ fun App(vm: Model) {
                                 "Управление" -> OwnerPanel(vm)
                                 "Чаты" -> Chats(vm)
                                 "room" -> Room(vm)
+                                in peoplePages -> People(vm)
                                 "Контакты" -> Contacts(vm)
                                 "Профиль",
                                 "Я" -> Profile(vm)
