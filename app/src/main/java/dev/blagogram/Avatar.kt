@@ -43,15 +43,16 @@ private fun legacyBitmap(cr: ContentResolver, uri: Uri): Bitmap {
     return Bitmap.createBitmap(original, 0, 0, original.width, original.height, transform, true)
 }
 
-internal suspend fun prepareAvatar(cr: ContentResolver, uri: Uri): Bitmap =
+internal suspend fun preparePhoto(cr: ContentResolver, uri: Uri, square: Boolean): Bitmap =
     withContext(Dispatchers.IO) {
         val bitmap =
             if (Build.VERSION.SDK_INT >= 28) {
                 ImageDecoder.decodeBitmap(ImageDecoder.createSource(cr, uri)) { decoder, info, _ ->
                     decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-                    decoder.setTargetSampleSize(photoSample(info.size.width, info.size.height, 1536))
+                    decoder.setTargetSampleSize(photoSample(info.size.width, info.size.height, if (square) 1536 else 2560))
                 }
             } else legacyBitmap(cr, uri)
+        if (!square) return@withContext bitmap
         val side = minOf(bitmap.width, bitmap.height, 768)
         ThumbnailUtils.extractThumbnail(bitmap, side, side)
     }
@@ -62,3 +63,6 @@ internal fun Bitmap.avatarBytes(): ByteArray =
         check(compress(Bitmap.CompressFormat.JPEG, 90, it))
         it.toByteArray()
     }
+
+
+internal suspend fun prepareAvatar(cr: ContentResolver, uri: Uri) = preparePhoto(cr,uri,true)

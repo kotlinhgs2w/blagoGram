@@ -332,6 +332,10 @@ class Network(val app: Context) {
         return path
     }
 
+    suspend fun uploadPhoto(bitmap: android.graphics.Bitmap): String = withContext(Dispatchers.IO) {
+        sendMedia(bitmap.avatarBytes(), "image/jpeg")
+    }
+
     suspend fun uploadAvatar(bitmap: android.graphics.Bitmap): String =
         withContext(Dispatchers.IO) {
             try {

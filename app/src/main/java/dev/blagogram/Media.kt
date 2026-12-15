@@ -18,7 +18,9 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.*
+import androidx.compose.ui.graphics.drawscope.*
+import androidx.compose.ui.semantics.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
@@ -88,7 +90,48 @@ fun FileActions(vm: Model,m: Obj,close: () -> Unit) {
 @Composable
 fun MenuLine(text: String, danger: Boolean = false, click: () -> Unit) {
     TextButton(onClick = click,modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp)) {
-        Text(text,Modifier.fillMaxWidth(),color = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+        val ink = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+        Box(Modifier.size(24.dp),contentAlignment = Alignment.Center) {
+            when {
+                text == "Поделиться" -> Icon(Icons.Default.Share,null,tint = ink)
+                text == "Изменить" -> Icon(Icons.Default.Edit,null,tint = ink)
+                danger -> Icon(Icons.Default.Delete,null,tint = ink)
+                text == "Сохранить в галерею" -> PhotoGlyph(text)
+                else -> Canvas(Modifier.size(22.dp)) {
+                    scale(size.width/24f,size.height/24f,Offset.Zero) {
+                        val pen = Stroke(1.7f,cap=StrokeCap.Round,join=StrokeJoin.Round)
+                        fun line(x:Float,y:Float,u:Float,v:Float) =
+                            drawLine(ink,Offset(x,y),Offset(u,v),1.7f,StrokeCap.Round)
+                        when {
+                            text == "Копировать" -> {
+                                drawRoundRect(ink,Offset(8f,8f),Size(13f,13f),CornerRadius(3f),style=pen)
+                                drawPath(Path().apply { moveTo(5f,16f);lineTo(3f,16f);lineTo(3f,3f);lineTo(16f,3f);lineTo(16f,5f) },ink,style=pen)
+                            }
+                            text == "Копировать ссылку" -> rotate(-42f, Offset(12f,12f)) {
+                                for (x in listOf(0f,14f)) drawRoundRect(ink,Offset(x,8f),Size(10f,8f),CornerRadius(4f),style=pen)
+                                line(7f,12f,17f,12f)
+                            }
+                            text.startsWith("Сохранить") -> {
+                                line(12f,2f,12f,16f);line(7f,11f,12f,16f);line(17f,11f,12f,16f);line(3f,21f,21f,21f)
+                            }
+                            text == "Ответить" || text == "Переслать" -> {
+                                val left = text == "Ответить"
+                                val x = if (left) 3f else 21f
+                                val d = if (left) 1f else -1f
+                                line(x,9f,x+5f*d,4f);line(x,9f,x+5f*d,14f)
+                                drawPath(Path().apply { moveTo(x,9f);lineTo(12f,9f);quadraticBezierTo(24f-x,9f,24f-x,20f) },ink,style=pen)
+                            }
+                            else -> rotate(36f,Offset(12f,12f)) {
+                                drawPath(Path().apply { moveTo(6f,3f);lineTo(18f,3f);lineTo(16f,10f);lineTo(20f,14f);lineTo(4f,14f);lineTo(8f,10f);close() },ink,style=pen)
+                                line(12f,14f,12f,22f)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.width(14.dp))
+        Text(text,Modifier.weight(1f),color = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
             fontSize = 16.sp)
     }
 }
@@ -176,5 +219,19 @@ fun AudioBubble(vm: Model,m: Obj) {
                 Note("%d:%02d".format(seconds/60,seconds%60))
             } else LinearProgressIndicator(Modifier.fillMaxWidth())
         }
+    }
+}
+
+@Composable
+fun PhotoGlyph(label: String) {
+    val ink = MaterialTheme.colorScheme.onSurface
+    Canvas(Modifier.size(22.dp).semantics { contentDescription = label }) {
+        drawRoundRect(ink,cornerRadius = CornerRadius(5.dp.toPx()),style=Stroke(1.7.dp.toPx()))
+        drawCircle(ink,2.dp.toPx(),Offset(size.width*.7f,size.height*.28f))
+        drawPath(Path().apply {
+            moveTo(0f,size.height*.75f)
+            lineTo(size.width*.35f,size.height*.42f)
+            lineTo(size.width*.83f,size.height*.98f)
+        },ink,style=Stroke(1.7.dp.toPx()))
     }
 }

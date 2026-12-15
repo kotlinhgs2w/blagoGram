@@ -46,3 +46,27 @@ begin
  insert into moderation_actions(report,action) values(rid,'restore');
  assert not (select banned from profiles where id=z);
 end $$;
+
+-- Forwarding media uses a new, sender-owned path. Destination receives the same body.
+do $$
+declare a uuid; b uuid; c uuid; f text; x jsonb; m uuid;
+begin
+ a:=private.as_user('alice');
+ c:=(blago('dm','{"user":"bobby"}')->>'id')::uuid;
+ f:=a::text||'/'||gen_random_uuid();
+ insert into storage.objects(bucket_id,name,metadata) values('media',f,'{"size":2000,"mimetype":"audio/mp4"}');
+ x:=jsonb_build_object('path',f,'file','voice.m4a','nonce',gen_random_uuid(),'chat',c);
+ perform blago('send',x);
+ select message into strict m from attachments where path=f;
+ b:=private.as_user('bobby');
+ assert blago('room',x)->'messages' @> jsonb_build_array(jsonb_build_object('mime','audio/mp4','path',f));
+ f:=b::text||'/'||gen_random_uuid();
+ insert into storage.objects(bucket_id,name,metadata) values('media',f,'{"size":2000,"mimetype":"audio/mp4"}');
+ x:=x||jsonb_build_object('forward',m,'path',f,'nonce',gen_random_uuid());
+ perform blago('send',x);
+ perform blago('send',x);
+ assert (select count(*) from attachments where path=f)=1;
+ perform private.as_user('alice');
+ assert private.file_read(f);
+ assert blago('room',x)->'messages' @> jsonb_build_array(jsonb_build_object('forwarded',true,'path',f));
+end $$;

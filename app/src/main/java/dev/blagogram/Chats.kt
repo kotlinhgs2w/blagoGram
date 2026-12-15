@@ -191,6 +191,16 @@ fun Room(vm: Model) {
         rememberLauncherForActivityResult(OpenDocument()) { uri ->
             if (uri != null) vm.upload(chat, uri)
         }
+    val gallery = rememberLauncherForActivityResult(GetContent()) { uri ->
+        if (uri != null) {
+            val replyId = reply?.s("id")
+            vm.runAction {
+                val path = vm.net.uploadPhoto(preparePhoto(vm.net.app.contentResolver,uri,false))
+                vm.enqueue(obj("chat" to chat,"path" to path,"file" to "Фото.jpg","reply" to replyId))
+                reply = null
+            }
+        }
+    }
     LaunchedEffect(messages.lastOrNull()?.s("id")) {
         if (messages.isNotEmpty()) list.scrollToItem(messages.size)
     }
@@ -356,6 +366,9 @@ fun Room(vm: Model) {
                     }) {
                         Icon(Icons.Default.Add, "Прикрепить")
                     }
+                if (edit == null && draft.isBlank()) IconButton(
+                    { gallery.launch("image/*") }, enabled = !vm.busy, modifier = Modifier.width(38.dp)
+                ) { PhotoGlyph("Выбрать фото") }
                 OutlinedTextField(
                     draft,
                     {
