@@ -4,7 +4,7 @@ on:
   push:
     paths:
       - ".github/workflows/device.yml"
-    branches: [main]
+    branches: [beta/liquid-glass]
 permissions:
   contents: read
   actions: read
@@ -13,12 +13,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
-      - name: Locate last successful Android build from main
+      - name: Locate last successful Android build from the beta branch
         id: source
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/android.yml/runs?branch=main&event=push&status=success&per_page=1" --jq '.workflow_runs[0].id')
+          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/android.yml/runs?branch=beta%2Fliquid-glass&event=push&status=success&per_page=1" --jq '.workflow_runs[0].id')
           [[ "$id" =~ ^[0-9]+$ ]]
           echo "run=$id" >> "$GITHUB_OUTPUT"
           echo "Testing APK from https://github.com/$GITHUB_REPOSITORY/actions/runs/$id"
@@ -28,19 +28,19 @@ jobs:
           run-id: ${{ steps.source.outputs.run }}
           name: Blagogram-debug
           path: apk
-      - name: Install and launch the actual APK on Android 11
+      - name: Install and launch the actual APK on Android 15
         run: |
           set -eu
           export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
           sudo setfacl -m "u:$(id -un):rw" /dev/kvm || sudo chown "$(id -un)" /dev/kvm
-          system="system-images;android-30;google_apis;x86_64"
+          system="system-images;android-35;google_apis;x86_64"
           sdkmanager --install "$system" "emulator" "platform-tools" >/dev/null
           export ANDROID_USER_HOME="$HOME/.android"
           export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
           mkdir -p "$ANDROID_AVD_HOME"
           avdmanager create avd --name test --package "$system" --path "$ANDROID_AVD_HOME/test.avd" --device pixel --force <<< "no"
           test -f "$ANDROID_AVD_HOME/test.avd/config.ini"
-          printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-30\n' "$ANDROID_AVD_HOME/test.avd" > "$ANDROID_AVD_HOME/test.ini"
+          printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-35\n' "$ANDROID_AVD_HOME/test.avd" > "$ANDROID_AVD_HOME/test.ini"
           emulator -list-avds | grep -Fx test
           emulator @test -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -no-metrics > /tmp/avd.log 2>&1 &
           pid=$!
@@ -52,16 +52,17 @@ jobs:
           done
           adb shell getprop sys.boot_completed | grep -q 1 || { tail -40 /tmp/avd.log; exit 1; }
           adb shell input keyevent 82
-          adb install -r apk/app-debug.apk
-          adb shell dumpsys package dev.blagogram | grep versionName
-          adb shell am start -W dev.blagogram/.MainActivity
+          adb shell pm path android | grep -q package
+          adb install --no-incremental -r apk/app-debug.apk
+          adb shell dumpsys package dev.blagogram.beta | grep versionName
+          adb shell am start -W dev.blagogram.beta/dev.blagogram.MainActivity
           sleep 5
           adb shell uiautomator dump /sdcard/screen.xml
           adb pull /sdcard/screen.xml .
           adb exec-out screencap -p > launch.png
-          grep -q 'package="dev.blagogram"' screen.xml
+          grep -q 'package="dev.blagogram.beta"' screen.xml
           grep -q 'Blagogram' screen.xml
-          adb shell pidof dev.blagogram
+          adb shell pidof dev.blagogram.beta
       - uses: actions/upload-artifact@v4
         if: always()
         with:
