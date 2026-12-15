@@ -146,3 +146,34 @@ begin
  perform private.as_user('bobby');
  assert blago_card(a)='{}'::jsonb;
 end $$;
+
+do $$
+declare a uuid; b uuid; i uuid; x jsonb; num text;
+begin
+ b:=private.as_user('bobby'); a:=private.as_user('alice');
+ i:=private.mint(a,'gift','Pepe','Test','Milano','Rare');
+ x:=jsonb_build_object('id',i,'x',777,'y',320,'angle',-12,'scale',26,'art','fake');
+ num:=blago_card(a)->>'number';
+ perform blago_save_stickers('onyx',true,jsonb_build_array(x));
+ assert blago_card(a)->>'number'=num;
+ assert blago_card(a)#>>'{stickers,0,id}'=i::text;
+ begin perform blago_save_stickers('sky',true,jsonb_build_array(x,x));raise exception 'duplicate';exception when unique_violation then null;end;
+ begin perform blago_save_stickers('sky',true,jsonb_build_array(x||'{"x":2000}'));raise exception 'coords';exception when check_violation then null;end;
+ assert blago_card(a)->>'style'='onyx';
+ perform private.as_user('bobby');
+ assert blago_card(a)#>>'{stickers,0,art}'='Milano';
+ assert blago_card(a)#>>'{stickers,0,id}' is null;
+ begin perform blago_save_stickers('sky',true,jsonb_build_array(x));raise exception 'foreign';exception when raise_exception then assert sqlerrm='sticker';end;
+ perform private.as_user('alice');
+ perform blago('gift',jsonb_build_object('item',i,'user','bobby','nonce',gen_random_uuid()));
+ assert blago_card(a)->'stickers'='[]'::jsonb;
+ perform private.as_user('bobby');
+ perform blago_save_stickers('gold',false,jsonb_build_array(x));
+ perform private.as_user('alice');
+ assert blago_card(b)='{}'::jsonb;
+ perform blago('freeze',jsonb_build_object('user','bobby','recipient',b,'nonce',gen_random_uuid()));
+ perform private.as_user('bobby');
+ begin perform blago_save_stickers('sky',true,'[]');raise exception 'frozen edit';exception when raise_exception then assert sqlerrm='frozen';end;
+ perform private.as_user('alice');
+ perform blago('unfreeze',jsonb_build_object('user','bobby','recipient',b,'nonce',gen_random_uuid()));
+end $$;

@@ -193,6 +193,12 @@ class Network(val app: Context) {
             post("/rest/v1/rpc/blago_card",obj("target_id" to owner,"new_style" to style,"show_card" to published),access())
         }
 
+    suspend fun saveStickers(style: String, stickers: JSONArray) =
+        withContext(Dispatchers.IO) {
+            post("/rest/v1/rpc/blago_save_stickers",
+                obj("new_style" to style,"show_card" to true,"stickers" to stickers),access())
+        }
+
     suspend fun available(name: String) =
         withContext(Dispatchers.IO) {
             post("/functions/v1/identity", obj("op" to "available", "username" to name))

@@ -350,7 +350,7 @@ private object Gallery {
 }
 
 @Composable
-private fun imageLayer(key: String): ImageBitmap? {
+internal fun imageLayer(key: String): ImageBitmap? {
     val app = LocalContext.current.applicationContext
     var image by remember(key) { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(key) { image = runCatching { Gallery.get(app, key) }.getOrNull() }

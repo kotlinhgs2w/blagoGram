@@ -11,6 +11,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 
 private val finishes = linkedMapOf(
     "gold" to listOf(0xFFFFCF50,0xFFAA5906,0xFFFFCF42),
@@ -36,11 +38,17 @@ fun ProfileCard(vm: Model, own: Boolean, p: Obj) {
     }
     if (!opened) return
     var style by remember(data?.s("style")) { mutableStateOf(data?.s("style").orEmpty().ifEmpty { "gem" }) }
-    AlertDialog(onDismissRequest = { opened = false },title = { Text("Карта Blago") },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val supports = data?.has("stickers") == true
+    val editor = remember(p.s("id"), supports) { StickerEditor(data?.decals().orEmpty()) }
+    Dialog(onDismissRequest = { opened = false },properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(Modifier.widthIn(max = 480.dp).fillMaxWidth(.94f).heightIn(max = 700.dp),shape = soft) {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Карта Blago",Modifier.weight(1f),style = MaterialTheme.typography.titleLarge)
+                    TextButton({ opened = false }) { Text("Закрыть") }
+                }
                 val paints = finishes.getValue(style).map { Color(it) }
-                Box(Modifier.fillMaxWidth().clip(soft).background(Brush.linearGradient(paints))
+                Box(Modifier.fillMaxWidth().heightIn(min = 175.dp).clip(soft).background(Brush.linearGradient(paints))
                     .border(1.dp,Color.White.copy(.4f),soft)) {
                     Canvas(Modifier.matchParentSize()) {
                         for (i in 1..13) {
@@ -50,25 +58,31 @@ fun ProfileCard(vm: Model, own: Boolean, p: Obj) {
                             drawLine(Color.White.copy(.52f),c-Offset(d,0f),c+Offset(d,0f),2f)
                         }
                     }
-                    Column(Modifier.fillMaxWidth().padding(15.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(start=16.dp,top=16.dp,bottom=16.dp,end=60.dp)) {
                         Text("BLAGO     •     "+style.uppercase(),color=Color.White,fontSize=11.sp,letterSpacing=2.sp)
                         Text("◆ $balance BLAGO",color=Color.White,fontWeight=FontWeight.Bold,fontSize=20.sp)
                         Text("@"+p.s("username"),color=Color.White,fontWeight=FontWeight.Medium)
-                        Spacer(Modifier.height(18.dp))
+                        Spacer(Modifier.height(38.dp))
                         val serial = data?.s("number").orEmpty()
                         Text(if(serial.isBlank()) "Предпросмотр" else "BLAGO  "+serial.padStart(12,'0').chunked(4).joinToString("  "),
                             color=Color.White,fontSize=12.sp,fontWeight=FontWeight.SemiBold)
                     }
+                    StickerCanvas(if (own) editor.layers else data?.decals().orEmpty(),
+                        if (own && supports && !vm.busy) editor else null,Modifier.matchParentSize())
                 }
-                if (own) {
-                    if (data == null) Note(if (vm.other.has("collection")) "Карты недоступны. Проверьте обновление 011 и подключение." else "Загрузка…")
+                if (own) Column(Modifier.weight(1f,fill=false).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    if (data == null) Note(if (vm.other.has("collection")) "Карты недоступны. Проверьте обновление 012 и подключение." else "Загрузка…")
                     else {
                         Chips(styles,styles[finishes.keys.indexOf(style)]) { style=finishes.keys.elementAt(styles.indexOf(it)) }
+                        if (supports) StickerTools(editor,vm.other.rows("collection"))
+                        else Note("Для наклеек установите обновление базы 012.")
                         Note(if (shown) "Баланс виден другим пользователям." else
                             "После публикации всем вошедшим пользователям будет виден ваш текущий баланс Blago.")
                         fun save(publish: Boolean) {
                             vm.runAction {
-                                vm.net.card(vm.uid,style,publish)
+                                if (supports && publish) vm.net.saveStickers(style,editor.payload())
+                                else vm.net.card(vm.uid,style,publish)
                                 opened = false
                                 vm.refresh()
                             }
@@ -78,5 +92,6 @@ fun ProfileCard(vm: Model, own: Boolean, p: Obj) {
                     }
                 }
             }
-        }, confirmButton = { TextButton({ opened = false }) { Text("Закрыть") } })
+        }
+    }
 }

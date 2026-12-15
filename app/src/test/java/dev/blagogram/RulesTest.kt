@@ -96,6 +96,19 @@ class RulesTest {
     }
 
     @Test
+    fun stickerPositionsAndLimits() {
+        val d = Decal("item","Milano",500,400)
+        assertEquals(d.copy(x=750,y=600),d.move(50f,20f,200f,100f))
+        assertEquals(d.copy(x=0,y=1000),d.move(-200f,200f,200f,100f))
+        val editor = StickerEditor(emptyList())
+        repeat(10) { editor.add(it.toString(),"Milano") }
+        assertEquals(8,editor.layers.size)
+        editor.remove()
+        editor.add("0","Milano")
+        assertEquals(7,editor.layers.size)
+    }
+
+    @Test
     fun requestIds() {
         assertEquals(2000, (1..2000).map { nonce() }.toSet().size)
     }
