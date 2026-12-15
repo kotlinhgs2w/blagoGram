@@ -157,6 +157,7 @@ fun Profile(vm: Model) {
                         }
                     }
                 if (own) {
+                    Action("Отправить подарок") { vm.go("Отправить подарок") }
                     if (p.b("owner")) OwnerBinding(vm)
                     Row(
                         Modifier.fillMaxWidth(),
@@ -175,6 +176,7 @@ fun Profile(vm: Model) {
                     Tile(if (p.b("contact")) "Убрать из контактов" else "Добавить в контакты") {
                         vm.doOp("contact", id)
                     }
+                    Tile("Отправить подарок") { vm.go("Отправить подарок", p) }
                     Tile("Перевести Blago") { vm.go("Blago", p) }
                 }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -344,6 +346,7 @@ fun Settings(vm: Model) {
     }
     Scroll {
         Sheet {
+            Action("Отправить подарок") { vm.go("Отправить подарок") }
             Note("Оформление")
             val themes =
                 listOf("Система", "Светлая", "Тёмная") +

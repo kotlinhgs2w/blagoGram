@@ -347,6 +347,7 @@ fun App(vm: Model) {
                     Box(Modifier.weight(1f)) {
                         key(vm.page, vm.id, vm.frozen) {
                             when (vm.page) {
+                                "Отправить подарок" -> GiftPicker(vm)
                                 "Управление" -> OwnerPanel(vm)
                                 "Чаты" -> Chats(vm)
                                 "room" -> Room(vm)

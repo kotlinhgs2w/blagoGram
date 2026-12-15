@@ -277,6 +277,7 @@ class Model(app: Application) : AndroidViewModel(app) {
                         val owned = net.rpc("market", obj("id" to profileId, "q" to ""))
                         profile.put("collection", owned.optJSONArray("rows") ?: JSONArray())
                     }
+                    "Отправить подарок" -> net.rpc("market", obj("id" to user))
                     "Маркет",
                     "Коллекция" -> net.rpc("market", param)
                     "Blago" -> net.rpc("ledger")
