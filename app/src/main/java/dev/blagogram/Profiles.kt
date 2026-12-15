@@ -112,9 +112,10 @@ fun Profile(vm: Model) {
                     AccountLabel(p, "@" + name, color = MaterialTheme.colorScheme.primary, weight = FontWeight.Normal)
                     if (p.s("status").isNotBlank()) Note(p.s("status"))
                 }
+                ProfileCard(vm,own,p)
                 if (own) Row(Modifier.fillMaxWidth(),horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     ProfileShortcut(Icons.Default.Edit,"Изменить") { vm.go("Аккаунт") }
-                    ProfileShortcut(Icons.Default.ShoppingCart,"Маркет") { vm.go("Маркет") }
+                    ProfileShortcut(Icons.Default.Favorite,"Подарок") { vm.go("Отправить подарок") }
                     ProfileShortcut(Icons.Default.Settings,"Настройки") { vm.go("Настройки",root = true) }
                 }
                 if (handles.isNotEmpty() || p.s("bio").isNotBlank())
@@ -160,6 +161,7 @@ fun Profile(vm: Model) {
                         }
                     }
                 if (own) {
+                    Tile("Маркет", "Подарки, имена и номера") { vm.go("Маркет") }
                     if (p.b("owner")) OwnerBinding(vm)
                     Row(
                         Modifier.fillMaxWidth(),
@@ -178,6 +180,7 @@ fun Profile(vm: Model) {
                     Tile(if (p.b("contact")) "Убрать из контактов" else "Добавить в контакты") {
                         vm.doOp("contact", id)
                     }
+                    Tile("Отправить подарок") { vm.go("Отправить подарок", p) }
                     Tile("Перевести Blago") { vm.go("Blago", p) }
                 }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

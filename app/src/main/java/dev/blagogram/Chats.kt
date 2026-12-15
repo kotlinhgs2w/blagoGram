@@ -163,6 +163,7 @@ fun Chats(vm: Model) {
         }
 }
 
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun Room(vm: Model) {
     val c = vm.home.rows("chats").firstOrNull { it.s("id") == vm.id } ?: vm.target
@@ -176,6 +177,7 @@ fun Room(vm: Model) {
     var edit by remember { mutableStateOf<Obj?>(null) }
     var menu by remember { mutableStateOf(false) }
     var searching by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf<Obj?>(null) }
     var forward by remember { mutableStateOf<Obj?>(null) }
     val messages = vm.room.rows("messages")
     val list = rememberLazyListState()
@@ -230,6 +232,7 @@ fun Room(vm: Model) {
                 item {
                     if (messages.size == 75)
                         TextButton({
+                            vm.highlight = ""
                             vm.before = messages.first().s("created_at")
                             vm.refresh()
                         }) {
@@ -237,6 +240,7 @@ fun Room(vm: Model) {
                         }
                     if (vm.before != "")
                         TextButton({
+                            vm.highlight = ""
                             vm.before = ""
                             vm.refresh()
                         }) {
@@ -263,7 +267,8 @@ fun Room(vm: Model) {
                                     )
                                 )
                                 .background(color)
-                                .clickable(enabled = !vm.frozen) { selected = m }
+                                .then(if (vm.highlight == m.s("id")) Modifier.border(2.dp,violet,soft) else Modifier)
+                                .combinedClickable(enabled = !vm.frozen,onClick = { selected = m }, onLongClick = { selected = m })
                                 .padding(12.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
@@ -280,15 +285,18 @@ fun Room(vm: Model) {
                             if (m.b("forwarded")) Note("Переслано")
                             if (m.s("reply") != "")
                                 Note("↳ " + m.s("quote").ifEmpty { "Сообщение" })
-                            if (m.s("mime").startsWith("image/"))
-                                Photo(
-                                    vm,
-                                    m.s("path"),
-                                    Modifier.size(200.dp).clip(soft).clickable { vm.openFile(m) },
-                                )
-                            if (m.s("path") != "")
-                                TextButton({ vm.openFile(m) }) { Text("↗ " + m.s("filename")) }
+                            when {
+                                m.s("mime").startsWith("image/") -> ChatImage(vm,m) { if (!vm.frozen) selected = m }
+                                m.s("mime").startsWith("audio/") -> AudioBubble(vm,m)
+                                m.s("path") != "" -> TextButton({ vm.openFile(m) }) { Text("↗ " + m.s("filename")) }
+                            }
                             if (m.s("body") != "") Text(m.s("body"))
+                            linkPattern.find(m.s("body"))?.let { link ->
+                                TextButton({ vm.follow(link.value) }) { Text("Открыть сообщение ↗") }
+                            }
+                            if (m.s("path").isNotEmpty() && !vm.frozen) TextButton({ selected = m }) {
+                                Text("•••  Действия")
+                            }
                             if (m.s("reactions") != "") Text(m.s("reactions"))
                             val delivery =
                                 when {
@@ -371,7 +379,7 @@ fun Room(vm: Model) {
                     }) {
                         Icon(Icons.AutoMirrored.Filled.Send, "Отправить")
                     }
-                else Recorder(vm, chat)
+                else if (edit == null) Recorder(vm, chat)
             }
         }
     }
@@ -396,50 +404,48 @@ fun Room(vm: Model) {
             }
         }
     selected?.let { m ->
-        DialogBox("Сообщение", { selected = null }) {
-            val p = obj("id" to m.s("id"), "chat" to chat)
-            SelectionContainer { Text(m.s("body")) }
-            Chips(listOf("❤️", "👍", "🔥", "👏", "😂"), "") {
-                vm.doOp("react", p.put("emoji", it))
-                selected = null
-            }
-            Regex("@[a-z][a-z0-9_]{4,23}").findAll(m.s("body")).take(5).forEach { match ->
-                TextButton({
-                    vm.go("Контакты")
-                    vm.search(match.value.drop(1))
-                }) {
-                    Text(match.value)
-                }
-            }
-            if (write)
-                Action("Ответить") {
-                    reply = m
-                    edit = null
+        ModalBottomSheet(onDismissRequest = { selected = null },
+            containerColor = MaterialTheme.colorScheme.surface,
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                .background(Brush.linearGradient(listOf(Color(0x285A94FF),Color(0x267949CE))))
+                .padding(horizontal = 24.dp,vertical = 8.dp)) {
+                val p = obj("id" to m.s("id"), "chat" to chat)
+                Chips(listOf("❤️", "👍", "🔥", "👏", "😂"), "") {
+                    vm.doOp("react", p.put("emoji", it))
                     selected = null
                 }
-            if (m.s("body") != "")
-                Action("Переслать текст") {
-                    forward = m
+                if (write) MenuLine("Ответить") { reply = m; edit = null; selected = null }
+                CopyOptions(vm,m) { selected = null }
+                MenuLine("Переслать") { forward = m; selected = null }
+                val author = m.s("sender") == vm.uid
+                val manage = author || (owner && c.s("kind") != "dm")
+                if (manage) MenuLine(if (m.b("pinned")) "Открепить" else "Закрепить") {
+                    vm.doOp("pin", p)
                     selected = null
                 }
-            if (m.s("sender") == vm.uid)
-                Action("Изменить") {
+                if (author && write) MenuLine("Изменить") {
                     edit = m
                     reply = null
                     draft = m.s("body")
                     selected = null
                 }
-            if (m.s("sender") == vm.uid || (owner && c.s("kind") != "dm")) {
-                Action(if (m.b("pinned")) "Открепить" else "Закрепить") {
-                    vm.doOp("pin", p)
-                    selected = null
+                Regex("@[a-z][a-z0-9_]{4,23}").findAll(m.s("body")).take(5).forEach { match ->
+                    MenuLine("Открыть " + match.value) {
+                        selected = null
+                        vm.go("Контакты")
+                        vm.search(match.value.drop(1))
+                    }
                 }
-                TextButton({
-                    vm.doOp("delete", p)
-                    selected = null
-                }) {
-                    Text("Удалить у всех")
-                }
+                if (manage) MenuLine("Удалить",danger = true) { deleting = m; selected = null }
+            }
+        }
+    }
+    deleting?.let { m ->
+        DialogBox("Удалить у всех?", { deleting = null }) {
+            Text("Отменить действие нельзя.")
+            Action("Удалить",!vm.busy) {
+                vm.doOp("delete",obj("id" to m.s("id"),"chat" to chat)) { deleting = null }
             }
         }
     }
@@ -450,7 +456,7 @@ fun Room(vm: Model) {
                 .filter { it.s("kind") != "channel" || it.s("creator") == vm.uid }
                 .forEach {
                     Tile(it.s("title")) {
-                        vm.enqueue(obj("chat" to it.s("id"), "forward" to m.s("id")))
+                        vm.forwardTo(it.s("id"),m)
                         forward = null
                     }
                 }
@@ -504,7 +510,14 @@ fun Recorder(vm: Model, chat: String) {
                 if (send) vm.error = "Запись слишком короткая"
             }
         }
-        DialogBox("Идёт запись…", { finish(false) }) {
+        var seconds by remember { mutableIntStateOf(0) }
+        LaunchedEffect(r) {
+            while (true) {
+                kotlinx.coroutines.delay(1000)
+                seconds++
+            }
+        }
+        DialogBox("Запись · %02d:%02d".format(seconds/60,seconds%60), { finish(false) }) {
             Action("Остановить и отправить") { finish(true) }
             Note("Закройте окно, чтобы отменить запись.")
         }

@@ -3,6 +3,9 @@ package dev.blagogram
 import android.os.Build
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -57,9 +60,10 @@ fun GlassFrame(vm: Model, visible: Boolean, body: @Composable () -> Unit) {
             }
             val tint = MaterialTheme.colorScheme.surface
             val selected = mainTabs.indexOf(vm.page).coerceAtLeast(0)
-            val index by animateFloatAsState(selected.toFloat(),
-                spring(dampingRatio = .79f, stiffness = 420f), label = "tab")
-            val stretch by animateFloatAsState(if (absDistance(index,selected) > .09f) 1.1f else 1f,
+            var finger by remember { mutableStateOf<Float?>(null) }
+            val index by animateFloatAsState(finger ?: selected.toFloat(),
+                spring(dampingRatio = .77f, stiffness = if (finger == null) 450f else 1400f), label = "tab")
+            val stretch by animateFloatAsState(if (finger != null) 1.34f else if (absDistance(index,selected) > .09f) 1.13f else 1f,
                 tween(130), label = "lens")
             Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp)
                 .widthIn(max = 480.dp).fillMaxWidth(.92f).height(66.dp)
@@ -77,22 +81,41 @@ fun GlassFrame(vm: Model, visible: Boolean, body: @Composable () -> Unit) {
                     .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(.65f),
                         Color.Gray.copy(.16f), Color.White.copy(.46f))), CircleShape))
                 val accent = MaterialTheme.colorScheme.primary
-                BoxWithConstraints(Modifier.fillMaxSize().padding(4.dp)) {
+                BoxWithConstraints(Modifier.fillMaxSize().padding(4.dp).pointerInput(vm.glass) {
+                    if (vm.glass) detectHorizontalDragGestures(
+                        onDragStart = { finger = tabPosition(it.x,size.width) },
+                        onHorizontalDrag = { change, _ ->
+                            change.consume()
+                            finger = tabPosition(change.position.x,size.width)
+                        },
+                        onDragCancel = { finger = null },
+                        onDragEnd = {
+                            val page = mainTabs[finger?.roundToInt() ?: mainTabs.indexOf(vm.page).coerceAtLeast(0)]
+                            finger = null
+                            if (vm.page != page) vm.go(page,root = true)
+                        }
+                    )
+                }) {
                     val cell = maxWidth / 4
                     Box(Modifier.offset(x = cell * index).width(cell).fillMaxHeight()
-                        .graphicsLayer { scaleX = stretch; scaleY = 2f - stretch }
+                        .graphicsLayer { scaleX = stretch; scaleY = 1f + (stretch - 1f) * .32f }
                         .background(Brush.verticalGradient(listOf(accent.copy(.19f),accent.copy(.09f))),CircleShape)
-                        .border(1.dp, Color.White.copy(.31f),CircleShape))
+                        .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(.76f),
+                            Color(0x883FE4D7), Color.White.copy(.24f), Color(0x99978DFF))),CircleShape))
                     Row(Modifier.fillMaxSize().selectableGroup()) {
                         mainTabs.forEachIndexed { i, page ->
-                            val active = i == selected
+                            val active = i == (finger?.roundToInt() ?: selected)
                             val ink = if (active) accent else MaterialTheme.colorScheme.onSurface
                             Column(Modifier.weight(1f).fillMaxHeight().clip(CircleShape)
                                 .selectable(active, role = Role.Tab) {
                                     if (!active) vm.go(page, root = true)
                                 }, verticalArrangement = Arrangement.Center,
                                 horizontalAlignment = Alignment.CenterHorizontally) {
-                                Box(Modifier.size(25.dp), contentAlignment = Alignment.Center) {
+                                Box(Modifier.size(25.dp).graphicsLayer {
+                                    val zoom = if (finger == null) 1f else 1f + .18f * (1f - absDistance(index,i)).coerceAtLeast(0f)
+                                    scaleX = zoom
+                                    scaleY = zoom
+                                }, contentAlignment = Alignment.Center) {
                                     when (i) {
                                         0 -> {
                                             ChatMark(ink,active)
@@ -162,3 +185,7 @@ private fun liquidLens(bounds: IntSize, radius: Float): RenderEffect {
         android.graphics.Shader.TileMode.CLAMP)
     return android.graphics.RenderEffect.createChainEffect(refraction,blur).asComposeRenderEffect()
 }
+
+
+internal fun tabPosition(x: Float, width: Int): Float =
+    (x * mainTabs.size / width.coerceAtLeast(1) - .5f).coerceIn(0f, mainTabs.lastIndex.toFloat())

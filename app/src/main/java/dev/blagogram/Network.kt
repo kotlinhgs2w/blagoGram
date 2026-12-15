@@ -188,6 +188,11 @@ class Network(val app: Context) {
         return session.s("access")
     }
 
+    suspend fun card(owner: String, style: String? = null, published: Boolean? = null) =
+        withContext(Dispatchers.IO) {
+            post("/rest/v1/rpc/blago_card",obj("target_id" to owner,"new_style" to style,"show_card" to published),access())
+        }
+
     suspend fun available(name: String) =
         withContext(Dispatchers.IO) {
             post("/functions/v1/identity", obj("op" to "available", "username" to name))
@@ -303,14 +308,28 @@ class Network(val app: Context) {
             obj("path" to sendMedia(bytes, type), "file" to filename)
         }
 
+    suspend fun copyAttachment(m: Obj): String = withContext(Dispatchers.IO) {
+        val f = download(m.s("path"))
+        require(f.length() in 1L..15728640L)
+        sendMedia(f.readBytes(),m.s("mime"))
+    }
+
     private fun sendMedia(bytes: ByteArray, type: String): String {
         val req = request("/functions/v1/media", access())
             .post(bytes.toRequestBody(type.toMediaType()))
             .build()
-        return http.newCall(req).execute().use {
+        val path = http.newCall(req).execute().use {
             if (!it.isSuccessful) throw ApiError(if (it.code == 429) "rate" else "file")
             Obj(it.body!!.string()).getString("path")
         }
+        require(path.matches(Regex("[0-9a-f-]{36}/[0-9a-f-]{36}")))
+        if (type.startsWith("image/") || type.startsWith("audio/")) runCatching {
+            val file = File(app.cacheDir,"open/" + uid + "/" + path.substringAfter('/'))
+            file.parentFile?.mkdirs()
+            val temp = File.createTempFile("sent","tmp",app.cacheDir)
+            try { temp.writeBytes(bytes); temp.renameTo(file) } finally { temp.delete() }
+        }
+        return path
     }
 
     suspend fun uploadAvatar(bitmap: android.graphics.Bitmap): String =

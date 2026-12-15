@@ -73,6 +73,22 @@ class Model(app: Application) : AndroidViewModel(app) {
         net.prefs.edit().putInt("theme", i).apply()
     }
 
+    private var pendingLink by mutableStateOf<MessageLocation?>(null)
+    var highlight by mutableStateOf("")
+
+    fun follow(url: String) {
+        pendingLink = parseMessage(url) ?: return
+        if (authenticated) refresh()
+    }
+
+    fun forwardTo(chat: String, message: Obj) = runAction {
+        val outgoing = obj("chat" to chat,"forward" to message.s("id"))
+        if (message.s("path").isNotEmpty()) {
+            outgoing.put("path",net.copyAttachment(message)).put("file",message.s("filename"))
+        }
+        enqueue(outgoing)
+    }
+
     fun go(dest: String, item: Obj = Obj(), root: Boolean = false) {
         if (frozen && dest !in listOf("room", "Чаты")) return
         stack = if (root) emptyList() else stack + Pair(page, target)
@@ -84,6 +100,7 @@ class Model(app: Application) : AndroidViewModel(app) {
         target = item
         query = ""
         before = ""
+        highlight = ""
         room = Obj()
         other = Obj()
         refresh()
@@ -172,6 +189,7 @@ class Model(app: Application) : AndroidViewModel(app) {
 
     fun localLogout() {
         authenticated = false
+        pendingLink = null
         call = null
         home = Obj()
         room = Obj()
@@ -238,6 +256,17 @@ class Model(app: Application) : AndroidViewModel(app) {
                 val data = net.rpc("home")
                 if (user != uid) return@withLock
                 home = data
+                pendingLink?.let { link ->
+                    pendingLink = null
+                    val entry = home.rows("chats").find { it.s("id") == link.chat }
+                    if (entry == null) error = "Чат недоступен для этого аккаунта."
+                    else {
+                        go("room",entry,root = true)
+                        before = link.before
+                        highlight = link.id
+                        return@withLock
+                    }
+                }
                 if (frozen) {
                     call = null
                     other = Obj()
@@ -276,8 +305,14 @@ class Model(app: Application) : AndroidViewModel(app) {
                         val profileId = if (dest == "Я") user else key
                         val profile = if (profileId == user) Obj() else net.rpc("person", param)
                         val owned = net.rpc("market", obj("id" to profileId, "q" to ""))
+                        try {
+                            profile.put("card",net.card(profileId))
+                        } catch (e: ApiError) {
+                            if (e.reason == "session") throw e
+                        } catch (_: java.io.IOException) { /* Optional on older servers. */ }
                         profile.put("collection", owned.optJSONArray("rows") ?: JSONArray())
                     }
+                    "Отправить подарок" -> net.rpc("market", obj("id" to user))
                     "Маркет",
                     "Коллекция" -> net.rpc("market", param)
                     "Blago" -> net.rpc("ledger")
@@ -286,7 +321,13 @@ class Model(app: Application) : AndroidViewModel(app) {
                     else -> Obj()
                 }
             if (user == uid && dest == page && key == id && query == q) {
-                if (dest == "room") room = res else other = res
+                if (dest == "room") {
+                    room = res
+                    if (highlight != "" && before != "" && res.rows("messages").none { it.s("id") == highlight }) {
+                        error = "Сообщение удалено или недоступно."
+                        highlight = ""
+                    }
+                } else other = res
             }
             offline = false
         } catch (e: Exception) {

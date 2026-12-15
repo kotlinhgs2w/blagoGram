@@ -83,6 +83,19 @@ class RulesTest {
     }
 
     @Test
+    fun betaGesturesAndMessageLinks() {
+        assertEquals(0f, tabPosition(-30f,400), .001f)
+        assertEquals(1.5f, tabPosition(200f,400), .001f)
+        assertEquals(3f, tabPosition(500f,400), .001f)
+        val chat = nonce()
+        val message = nonce()
+        val url = messageLink(chat,message,"2026-12-15T10:00:00.999999Z")
+        assertEquals(MessageLocation(chat,message,"2026-12-15T10:00:01Z"),parseMessage(url))
+        assertNull(parseMessage(url + "/invalid"))
+        assertNull(parseMessage("blagogram://message/abc"))
+    }
+
+    @Test
     fun requestIds() {
         assertEquals(2000, (1..2000).map { nonce() }.toSet().size)
     }

@@ -50,7 +50,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) intent.dataString?.let(vm::follow)
         setContent { App(vm) }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        intent.dataString?.let(vm::follow)
     }
 }
 
@@ -128,7 +134,7 @@ fun Scroll(content: @Composable ColumnScope.() -> Unit) {
 }
 
 @Composable
-fun Photo(vm: Model, path: String, modifier: Modifier) {
+fun Photo(vm: Model, path: String, modifier: Modifier, crop: Boolean = true) {
     var bitmap by remember(path) { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(path) {
         bitmap =
@@ -144,7 +150,7 @@ fun Photo(vm: Model, path: String, modifier: Modifier) {
             }
                 .getOrNull()
     }
-    bitmap?.let { Image(it, null, modifier, contentScale = ContentScale.Crop) }
+    bitmap?.let { Image(it, null, modifier, contentScale = if (crop) ContentScale.Crop else ContentScale.Fit) }
 }
 
 @Composable
@@ -326,6 +332,7 @@ fun App(vm: Model) {
                     GlassFrame(vm, dock) {
                         key(vm.page, vm.id, vm.frozen) {
                             when (vm.page) {
+                                "Отправить подарок" -> GiftPicker(vm)
                                 "Управление" -> OwnerPanel(vm)
                                 "Чаты" -> Chats(vm)
                                 "room" -> Room(vm)

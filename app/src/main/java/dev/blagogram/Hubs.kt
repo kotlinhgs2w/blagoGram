@@ -82,6 +82,7 @@ fun Preferences(vm: Model) {
             Shortcut(Icons.Default.Lock,Color(0xFF31B258),"Активные сессии","Устройства и управление входом") { vm.go("Сессии") }
         }
         GroupCard {
+            Shortcut(Icons.Default.Favorite,Color(0xFFE44876),"Отправить подарок","Из своей коллекции по @username") { vm.go("Отправить подарок") }
             Shortcut(Icons.Default.ShoppingCart,Color(0xFF7956D9),"Маркет","Подарки, имена и номера") { vm.go("Маркет") }
             Shortcut(Icons.Default.Star,Color(0xFF09A99F),"Кошелёк",vm.home.s("balance")+" Blago") { vm.go("Blago") }
             Shortcut(Icons.Default.Favorite,Color(0xFFE5547B),"Premium") { vm.go("Premium") }

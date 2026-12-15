@@ -125,3 +125,24 @@ begin
  assert blago('ownerLookup',req) @> '{"custom_badge":"","badge_status":""}'::jsonb;
  assert (select count(*) from private.owner_log where action='badge')=5;
 end $$;
+
+do $$
+declare a uuid; b uuid; card jsonb; num text;
+begin
+ b:=private.as_user('bobby'); a:=private.as_user('alice');
+ assert blago_card(b)='{}'::jsonb;
+ card:=blago_card(a,'gold',true);
+ num:=card->>'number';
+ assert num is not null and card->>'username'='alice';
+ perform private.as_user('bobby');
+ assert blago_card(a)=card;
+ assert blago_card(b,'sky',false)->>'number'<>num;
+ begin perform blago_card(a,'sky',false);raise exception 'foreign';exception when raise_exception then assert sqlerrm='denied';end;
+ perform private.as_user('alice');
+ assert blago_card(b)='{}'::jsonb;
+ perform blago('grantBlago',jsonb_build_object('user','alice','recipient',a,'nonce',gen_random_uuid(),'amount',12));
+ assert (blago_card(a)->>'balance')::bigint=(card->>'balance')::bigint+12;
+ assert blago_card(a,'gem',false)->>'number'=num;
+ perform private.as_user('bobby');
+ assert blago_card(a)='{}'::jsonb;
+end $$;
