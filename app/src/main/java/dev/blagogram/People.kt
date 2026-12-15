@@ -31,13 +31,13 @@ private val groupIcon by lazy {
     ImageVector.Builder("Group", 24.dp, 24.dp, 24f, 24f).apply {
         path(fill = androidx.compose.ui.graphics.SolidColor(Color.White)) {
             moveTo(8f,4f)
-            cubicTo(3f,4f,3f,12f,8f,12f); cubicTo(13f,12f,13f,4f,8f,4f)
+            curveTo(3f,4f,3f,12f,8f,12f); curveTo(13f,12f,13f,4f,8f,4f)
             moveTo(16f,5f)
-            cubicTo(12f,5f,12f,12f,16f,12f); cubicTo(20.5f,12f,20.5f,5f,16f,5f)
+            curveTo(12f,5f,12f,12f,16f,12f); curveTo(20.5f,12f,20.5f,5f,16f,5f)
             moveTo(1f,20f); verticalLineTo(18f)
-            cubicTo(1f,12f,15f,12f,15f,18f); verticalLineTo(20f); close()
-            moveTo(14f,14f); quadraticTo(23f,13f,23f,18f)
-            verticalLineTo(20f); horizontalLineTo(17f); quadraticTo(17f,15f,14f,14f); close()
+            curveTo(1f,12f,15f,12f,15f,18f); verticalLineTo(20f); close()
+            moveTo(14f,14f); curveTo(20f,13f,23f,15f,23f,18f)
+            verticalLineTo(20f); horizontalLineTo(17f); curveTo(17f,16f,16f,15f,14f,14f); close()
         }
     }.build()
 }
@@ -46,10 +46,10 @@ private val broadcastIcon by lazy {
     ImageVector.Builder("Channel", 24.dp, 24.dp, 24f, 24f).apply {
         path(fill = androidx.compose.ui.graphics.SolidColor(Color.White)) {
             moveTo(3f,9f); horizontalLineTo(8f); verticalLineTo(16f); horizontalLineTo(3f)
-            quadraticTo(1f,13f,3f,9f); close()
+            curveTo(1f,14f,1f,11f,3f,9f); close()
             moveTo(9f,9f); lineTo(19f,4f); verticalLineTo(21f); lineTo(9f,16f); close()
             moveTo(5f,17f); horizontalLineTo(9f); lineTo(10f,21f); horizontalLineTo(7f); close()
-            moveTo(20f,9f); quadraticTo(25f,12.5f,20f,16f); close()
+            moveTo(20f,9f); curveTo(24f,10f,24f,15f,20f,16f); close()
         }
     }.build()
 }
