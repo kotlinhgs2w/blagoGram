@@ -77,10 +77,10 @@ declare b uuid; issued uuid; code text; payload jsonb;
 begin
  b:=private.as_user('bobby');
  perform private.as_user('alice');
- assert (select count(*) from private.designs)=194;
- assert (select count(*) from private.designs where collection='Факелы')=6;
+ assert (select count(*) from private.designs)=455;
+ assert (select count(*) from private.designs where collection in ('Факелы','Рожки','Маски','Рюкзаки','Скакуны'))=0;
  assert (select count(*) from private.designs where collection='Stellar Rocket')=50;
- foreach code in array array['Milano','FiftyShades','EmoCurse','Bleached','BlackDiamond','Watermelon','PunkPack','IvorySmile','KittyCone','TorchSolar','TorchMoon','PonyJade','RktBitcoin','BearMatrix','HatMerlin','RideSilverAngel'] loop
+ foreach code in array array['Milano','FiftyShades','EmoCurse','Bleached','BlackDiamond','Watermelon','BGDogDominant','BGMoodJetpack','BGSnakeBlackMamba','BGCigarMushizzle','BGTopMegawatt','BGPopPumpkinLatte','RktBitcoin','BearMatrix','HatMerlin','RideSilverAngel'] loop
   payload:=jsonb_build_object('user','bobby','recipient',b,'nonce',gen_random_uuid(),'model',code,'backdrop','Onyx_Black','pattern','Crown');
   issued:=(blago('grantItem',payload)->>'item')::uuid;
   assert (blago('grantItem',payload)->>'item')::uuid=issued;
