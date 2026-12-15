@@ -13,12 +13,19 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
-      - name: Locate last successful Android build from the beta branch
+      - name: Locate the Android build for the preceding beta commit
         id: source
         env:
           GH_TOKEN: ${{ github.token }}
+          PREVIOUS: ${{ github.event.before }}
         run: |
-          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/android.yml/runs?branch=beta%2Fliquid-glass&event=push&status=success&per_page=1" --jq '.workflow_runs[0].id')
+          query="branch=beta%2Fliquid-glass&event=push&status=success&per_page=1"
+          if [[ -n "$PREVIOUS" ]]; then query="$query&head_sha=$PREVIOUS"; fi
+          for attempt in {1..36}; do
+            id=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/android.yml/runs?$query" --jq '.workflow_runs[0].id')
+            if [[ "$id" =~ ^[0-9]+$ ]]; then break; fi
+            sleep 10
+          done
           [[ "$id" =~ ^[0-9]+$ ]]
           echo "run=$id" >> "$GITHUB_OUTPUT"
           echo "Testing APK from https://github.com/$GITHUB_REPOSITORY/actions/runs/$id"
@@ -62,6 +69,13 @@ jobs:
           adb exec-out screencap -p > launch.png
           grep -q 'package="dev.blagogram.beta"' screen.xml
           grep -q 'Blagogram' screen.xml
+          # A message URI must resolve to the beta without granting access to the private chat.
+          adb shell am start -W -a android.intent.action.VIEW -d 'blagogram://message/00000000-0000-0000-0000-000000000001/00000000-0000-0000-0000-000000000002/1800000000-0' -p dev.blagogram.beta
+          sleep 3
+          adb shell uiautomator dump /sdcard/after.xml
+          adb pull /sdcard/after.xml .
+          grep -q 'package="dev.blagogram.beta"' after.xml
+          grep -q 'Blagogram' after.xml
           adb shell pidof dev.blagogram.beta
       - uses: actions/upload-artifact@v4
         if: always()
