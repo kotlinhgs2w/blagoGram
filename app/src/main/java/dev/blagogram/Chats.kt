@@ -52,7 +52,7 @@ fun Chats(vm: Model) {
                 Row(Modifier.fillMaxWidth().padding(start = 18.dp,end = 6.dp,top = 4.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Text("Blagogram", color = accent, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-                    Text("BETA",Modifier.clickable{vm.go("Возможности")}.padding(start = 7.dp).background(accent.copy(.1f),CircleShape)
+                    Text("BETA",Modifier.padding(start = 7.dp).background(accent.copy(.1f),CircleShape)
                         .padding(horizontal = 7.dp, vertical = 1.dp),color = accent, fontSize = 10.sp,
                         lineHeight = 16.sp,fontWeight = FontWeight.Bold)
                     Spacer(Modifier.weight(1f))
@@ -64,7 +64,7 @@ fun Chats(vm: Model) {
                         DropdownMenu(menuOpen, { menuOpen = false }) {
                             DropdownMenuItem({ Text("Обновить") }, { menuOpen = false; vm.refresh() })
                             if (!vm.frozen) {
-                                listOf("Истории","Избранное","Звонки","Маркет","Blago","Возможности").forEach { dest ->
+                                listOf("Истории","Избранное","Звонки","Маркет","Blago","Настройки").forEach { dest ->
                                     DropdownMenuItem({ Text(dest) }, { menuOpen = false; vm.go(dest) })
                                 }
                             }

@@ -17,7 +17,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.*
 import androidx.compose.ui.viewinterop.AndroidView
 
-val extraPages=listOf("Возможности","Истории","Избранное","Мой профиль","Обмены","Промокоды","Защита","Панель Beta")
+val extraPages=listOf("Истории","Избранное","Мой профиль","Обмены","Промокоды","Защита","Панель Beta")
 
 fun Model.extra(op:String,p:Obj=Obj(),done:(Obj)->Unit={})=runAction {
     val r=net.plus(op,p.put("nonce",nonce()))
@@ -104,46 +104,31 @@ fun Upgrade(vm:Model,item:Obj,close:()->Unit){
 @Composable
 fun PlusProfile(vm:Model,p:Obj,own:Boolean){
     val info=plusData(vm,"info",p.s("id"))
-    var qr by remember{mutableStateOf(false)}
-    if(info.has("xp")){
+    if(info.has("since")){
         Sheet{
             info.optJSONObject("star")?.let { star ->
                 Row(verticalAlignment=Alignment.CenterVertically){ Box(Modifier.size(68.dp)){Art(star)}; Spacer(Modifier.width(10.dp)); Text(star.s("title")+" #"+star.s("edition")) }
                 if(own)TextButton({vm.extra("feature"){vm.back()}}){Text("Снять закрепление")}
             }
-            Note("Уровень "+(1+info.optInt("xp")/100)+" · "+info.s("xp")+" XP · с "+info.s("since"))
+            if(info.s("since").isNotBlank()) Note("Blagogram · "+info.s("since"))
             if(info.s("birth").isNotBlank())Text("🎂 "+info.s("birth"))
             if(info.s("channel").isNotBlank())Text("📣 "+info.s("channel"))
             if(info.s("path").isNotBlank())AudioBubble(vm,info)
-            Row{
-                TextButton({qr=true}){Text("QR профиля")}
-                if(own)TextButton({vm.go("Мой профиль")}){Text("Настроить")}
-                else TextButton({vm.extra("block",obj("id" to p.s("id"))){vm.back()}}){Text("Заблокировать")}
-            }
+            if(own)TextButton({vm.go("Мой профиль")}){Text("Настроить")}
+            else TextButton({vm.extra("block",obj("id" to p.s("id"))){vm.back()}}){Text("Заблокировать")}
         }
-    }
-    if(qr)DialogBox("@"+p.s("username"),{qr=false}){
-        Image(remember{renderQR("@"+p.s("username"))},"Имя пользователя",Modifier.fillMaxWidth().aspectRatio(1f))
     }
 }
 @Composable
 fun Extras(vm:Model){
     var reload by remember{mutableIntStateOf(0)}
-    val menu=vm.page=="Возможности"
-    val state=key(reload){if(menu)Obj() else plusData(vm,when(vm.page){
+    val state=key(reload){plusData(vm,when(vm.page){
         "Мой профиль"->"info";"Обмены"->"offers";"Истории"->"feed";"Избранное"->"saved";"Панель Beta"->"stats";else->"settings"
     })}
     fun submit(op:String,p:Obj=Obj()){vm.extra(op,p){reload++}}
     var value by remember{mutableStateOf("")}
     var amount by remember{mutableStateOf("")}
     Scroll{
-        if(menu){
-            Announcement(vm)
-            Banner(vm.home.s("balance")+" Blago","BLAGOGRAM   ✦   BETA 7")
-            extraPages.drop(1).filter{it!="Панель Beta"||vm.me.b("owner")}.forEach{dest->Tile(dest,end="›"){vm.go(dest)}}
-            listOf("Premium","Оформление","Сессии").forEach{dest->Tile(dest,end="›"){vm.go(dest)}}
-            return@Scroll
-        }
         if(state.b("failed")){
             Sheet{Note("Нет связи с сервисом Beta 7. Проверьте сеть и обновление базы данных.");Action("Повторить"){reload++}}
             return@Scroll
@@ -175,7 +160,7 @@ fun Extras(vm:Model){
                 var path by remember(state){mutableStateOf(state.s("path"))}
                 val music=rememberLauncherForActivityResult(GetContent()){uri->if(uri!=null)vm.runAction{path=vm.net.upload(uri).s("path")}}
                 Sheet{
-                    Note("Эти данные будут видны в профиле. За каждое сообщение начисляется 1 XP, за подарок в коллекции — 10 XP.")
+                    Note("Эти данные будут видны в профиле. Можно указать день рождения, название канала или любимую музыку.")
                     Input("День рождения",birthday){birthday=it.take(30)}
                     Input("Личный канал",channel){channel=it.take(60)}
                     Action(if(path.isBlank())"Выбрать MP3" else "Заменить музыку"){music.launch("audio/mpeg")}
