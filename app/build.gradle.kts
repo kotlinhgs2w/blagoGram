@@ -13,8 +13,8 @@ android {
         applicationId = "dev.blagogram.beta"
         minSdk = 26
         targetSdk = 35
-        versionCode = 13
-        versionName = "0.3.0-beta6"
+        versionCode = 14
+        versionName = "0.3.0-beta7"
         for (k in
             listOf(
                 "SUPABASE_URL",

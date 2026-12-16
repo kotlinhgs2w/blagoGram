@@ -74,7 +74,7 @@ fun GlassFrame(vm: Model, visible: Boolean, body: @Composable () -> Unit) {
                         translate((size.width - scene.size.width) / 2f,
                             size.height + 10.dp.toPx() - scene.size.height) { drawLayer(scene) }
                     })
-                val alpha = if (!live) .97f else .71f
+                val alpha = if (!live) .97f else vm.opacity
                 Box(Modifier.matchParentSize()
                     .background(Brush.verticalGradient(listOf(tint.copy(alpha = alpha + .025f),
                         tint.copy(alpha = alpha - .08f), tint.copy(alpha = alpha))))

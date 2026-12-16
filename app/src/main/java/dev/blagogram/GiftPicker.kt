@@ -46,6 +46,7 @@ fun GiftRecipients(vm: Model) {
 @Composable
 fun GiftPicker(vm: Model) {
     val target = vm.target
+    val prices = plusData(vm,"prices")
     val recipient = target.s("username")
     val self = vm.uid == target.s("id")
     val balance = vm.home.optLong("balance")
@@ -75,7 +76,7 @@ fun GiftPicker(vm: Model) {
             }
         }
         if (tab=="Обычные") {
-            items(regularGifts.values.toList(),key={it.key}) { gift ->
+            items(regularGifts.values.map { it.copy(cost=prices.optInt(it.key,it.cost)) },key={it.key}) { gift ->
                 Column(Modifier.clip(soft).background(MaterialTheme.colorScheme.surface)
                     .clickable(enabled=!vm.busy) { purchase=gift }.padding(5.dp,6.dp,5.dp,12.dp),
                     horizontalAlignment=Alignment.CenterHorizontally) {

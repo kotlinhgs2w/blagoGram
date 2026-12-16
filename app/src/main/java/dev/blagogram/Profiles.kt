@@ -113,6 +113,7 @@ fun Profile(vm: Model) {
                     if (p.s("status").isNotBlank()) Note(p.s("status"))
                 }
                 ProfileCard(vm,own,p)
+                PlusProfile(vm,p,own)
                 if (own) Row(Modifier.fillMaxWidth(),horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     ProfileShortcut(Icons.Default.Edit,"Изменить") { vm.go("Аккаунт") }
                     ProfileShortcut(Icons.Default.Favorite,"Подарок") { vm.go("Отправить подарок") }
@@ -365,6 +366,7 @@ fun Settings(vm: Model) {
                 vm.setStyle(themes.indexOf(it))
             }
         }
+            Sheet { Chips(listOf("AMOLED","Ice Blue","Midnight","Crystal"),listOf("AMOLED","Ice Blue","Midnight","Crystal").getOrNull(vm.theme-4).orEmpty()){vm.setStyle(4+listOf("AMOLED","Ice Blue","Midnight","Crystal").indexOf(it))}; Note("Непрозрачность панели"); Slider(vm.opacity,{vm.opacity=it},valueRange=.38f.. .95f,onValueChangeFinished={vm.net.prefs.edit().putFloat("opacity",vm.opacity).apply()}) }
             WallpaperSettings(vm)
             return@Scroll
         }

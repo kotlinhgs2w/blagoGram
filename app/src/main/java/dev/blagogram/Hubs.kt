@@ -78,6 +78,7 @@ fun Preferences(vm: Model) {
             if (p.s("username").isNotEmpty()) Text("@"+p.s("username"),color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         GroupCard {
+            Shortcut(Icons.Default.Star,violet,"Возможности Beta 7","Истории, обмены, защита и промокоды") { vm.go("Возможности") }
             Shortcut(Icons.Default.AccountCircle,violet,"Аккаунт","Фото, имя, статус и приватность") { vm.go("Аккаунт") }
             Shortcut(Icons.Default.Settings,Color(0xFFF39A18),"Оформление","Liquid Glass, темы и обои") { vm.go("Оформление") }
             Shortcut(Icons.Default.Lock,Color(0xFF31B258),"Активные сессии","Устройства и управление входом") { vm.go("Сессии") }

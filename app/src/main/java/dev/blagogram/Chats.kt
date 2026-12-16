@@ -1,6 +1,8 @@
 package dev.blagogram
 
 import android.Manifest
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import android.media.MediaRecorder
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.*
@@ -49,7 +51,7 @@ fun Chats(vm: Model) {
                 Row(Modifier.fillMaxWidth().padding(start = 18.dp,end = 6.dp,top = 4.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Text("Blagogram", color = accent, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-                    Text("BETA",Modifier.padding(start = 7.dp).background(accent.copy(.1f),CircleShape)
+                    Text("BETA",Modifier.clickable{vm.go("Возможности")}.padding(start = 7.dp).background(accent.copy(.1f),CircleShape)
                         .padding(horizontal = 7.dp, vertical = 1.dp),color = accent, fontSize = 10.sp,
                         lineHeight = 16.sp,fontWeight = FontWeight.Bold)
                     Spacer(Modifier.weight(1f))
@@ -61,7 +63,7 @@ fun Chats(vm: Model) {
                         DropdownMenu(menuOpen, { menuOpen = false }) {
                             DropdownMenuItem({ Text("Обновить") }, { menuOpen = false; vm.refresh() })
                             if (!vm.frozen) {
-                                listOf("Звонки","Маркет","Blago").forEach { dest ->
+                                listOf("Истории","Избранное","Звонки","Маркет","Blago","Возможности").forEach { dest ->
                                     DropdownMenuItem({ Text(dest) }, { menuOpen = false; vm.go(dest) })
                                 }
                             }
@@ -70,6 +72,7 @@ fun Chats(vm: Model) {
                 }
             }
             if (search.isEmpty() && filter == "Все" && !vm.frozen) item {
+                Announcement(vm)
                 LazyRow(contentPadding = PaddingValues(horizontal = 8.dp,vertical = 6.dp)) {
                     item {
                         RecentFace(vm,vm.me,"Профиль") { vm.go("Я",root = true) }
@@ -172,12 +175,13 @@ fun Room(vm: Model) {
         rememberLauncherForActivityResult(OpenDocument()) { uri ->
             if (uri != null) vm.upload(chat, uri)
         }
-    val gallery = rememberLauncherForActivityResult(GetContent()) { uri ->
-        if (uri != null) {
+    val gallery = rememberLauncherForActivityResult(GetMultipleContents()) { uris ->
+        if (uris.isNotEmpty()) {
             val replyId = reply?.s("id")
             vm.runAction {
+                for(uri in uris.take(10)){
                 val path = vm.net.uploadPhoto(preparePhoto(vm.net.app.contentResolver,uri,false))
-                vm.enqueue(obj("chat" to chat,"path" to path,"file" to "Фото.jpg","reply" to replyId))
+                vm.enqueue(obj("chat" to chat,"path" to path,"file" to "Фото.jpg","reply" to replyId)) }
                 reply = null
             }
         }
@@ -270,7 +274,13 @@ fun Room(vm: Model) {
                                 )
                                 .background(color)
                                 .then(if (vm.highlight == m.s("id")) Modifier.border(2.dp,violet,soft) else Modifier)
-                                .combinedClickable(enabled = !vm.frozen,onClick = { selected = m }, onLongClick = { selected = m })
+                                .pointerInput(write,m.s("id")) {
+                                    var dx=0f
+                                    detectHorizontalDragGestures(onDragStart={dx=0f},onDragEnd={
+                                        if(write && dx < -60.dp.toPx()){reply=m;edit=null}
+                                    }){_,drag->dx+=drag}
+                                }
+                                .combinedClickable(enabled = !vm.frozen,onDoubleClick={vm.doOp("react",obj("id" to m.s("id"),"chat" to chat,"emoji" to "❤️"))},onClick = { selected = m }, onLongClick = { selected = m })
                                 .padding(12.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
@@ -288,11 +298,12 @@ fun Room(vm: Model) {
                             if (m.s("reply") != "")
                                 Note("↳ " + m.s("quote").ifEmpty { "Сообщение" })
                             when {
+                                m.s("mime")=="video/mp4" -> CircleClip(vm,m.s("path"))
                                 m.s("mime").startsWith("image/") -> ChatImage(vm,m) { if (!vm.frozen) selected = m }
                                 m.s("mime").startsWith("audio/") -> AudioBubble(vm,m)
                                 m.s("path") != "" -> TextButton({ vm.openFile(m) }) { Text("↗ " + m.s("filename")) }
                             }
-                            if (m.s("body") != "") Text(m.s("body"))
+                            if (m.s("body") != "") AnimatedBody(m.s("body"))
                             linkPattern.find(m.s("body"))?.let { link ->
                                 TextButton({ vm.follow(link.value) }) { Text("Открыть сообщение ↗") }
                             }
@@ -408,7 +419,7 @@ fun Room(vm: Model) {
         }
     selected?.let { m ->
         ModalBottomSheet(onDismissRequest = { selected = null },
-            containerColor = MaterialTheme.colorScheme.surface,
+            containerColor = MaterialTheme.colorScheme.surface.copy(alpha=if(vm.glass) .93f else 1f),
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
                 .background(Brush.linearGradient(listOf(Color(0x285A94FF),Color(0x267949CE))))
@@ -418,6 +429,7 @@ fun Room(vm: Model) {
                     vm.doOp("react", p.put("emoji", it))
                     selected = null
                 }
+                MenuLine("В избранное") { vm.extra("save",obj("id" to m.s("id"))); selected=null }
                 if (write) MenuLine("Ответить") { reply = m; edit = null; selected = null }
                 CopyOptions(vm,m) { selected = null }
                 MenuLine("Переслать") { forward = m; selected = null }

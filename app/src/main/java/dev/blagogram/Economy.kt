@@ -37,6 +37,7 @@ fun Economy(vm: Model) {
         "История" ->
             Scroll {
                 Banner(vm.target.s("title"), "ИСТОРИЯ ВЛАДЕНИЯ")
+                PriceLine(vm.other.rows())
                 vm.other.rows().forEach { r ->
                     Sheet {
                         val seller = r.s("seller")
@@ -55,6 +56,7 @@ fun Economy(vm: Model) {
         "Premium" ->
             Scroll {
                 Banner("Premium ✦", "BLAGOGRAM")
+                PremiumPlans(vm)
                 Sheet {
                     Title("Ещё больше вашего стиля")
                     Text(
@@ -126,8 +128,10 @@ fun Market(vm: Model) {
     var sort by remember { mutableStateOf("Новинки") }
     var selected by remember { mutableStateOf<Obj?>(null) }
     var gift by remember { mutableStateOf<Obj?>(null) }
+    var filter by remember { mutableStateOf("") }
+    var ceiling by remember { mutableStateOf("") }
     val data =
-        vm.other.rows().filter {
+        vm.other.rows().filter { i -> listOf("art","title","rarity","backdrop").any { pretty(i.s(it)).contains(filter,true) } && i.optLong("price") <= (ceiling.toLongOrNull()?:Long.MAX_VALUE) }.filter {
             when (category) {
                 "Все" -> true
                 "Редкие" -> it.s("rarity") !in listOf("Common", "Uncommon")
@@ -152,6 +156,9 @@ fun Market(vm: Model) {
             Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 if (vm.page == "Маркет") {
                     Tile(vm.home.s("balance") + " Blago", "Мой кошелёк", "→") { vm.go("Blago") }
+                    Input("Модель, редкость или фон",filter){filter=it}
+                    Input("Цена до",ceiling){ceiling=it.filter(Char::isDigit)}
+                    Tile("Обмены и рейтинг"){vm.go("Обмены")}
                     Tile("Моя коллекция", "Выставить предмет на продажу") {
                         vm.go("Коллекция", vm.me)
                     }
@@ -225,6 +232,8 @@ fun ItemDialog(vm: Model, i: Obj, close: () -> Unit) {
     DialogBox(itemName(i), close) {
         Art(i, true)
         Text(i.s("description"))
+        if(mine && !listed && i.s("art") in regularGifts) Upgrade(vm,i,close)
+        if(!mine && !listed && i.s("kind")=="gift" && i.s("art") !in regularGifts) Action("Предложить обмен"){close();vm.go("Обмены",i)}
         if (i.s("art") in regularGifts) Note("Можно показать в профиле. Продажа и повторная отправка недоступны.")
         else {
             Note(pretty(i.s("backdrop")) + " · " + pretty(i.s("pattern")))
