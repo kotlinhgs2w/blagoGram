@@ -494,22 +494,22 @@ fun Recorder(vm: Model, chat: String) {
     var handsFree by remember { mutableStateOf(false) }
     fun beginRecording() {
         if (recorder!=null) return
-                try {
-                    val r = MediaRecorder()
-                    recorder = r
-                    r.setAudioSource(MediaRecorder.AudioSource.MIC)
-                    r.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
-                    r.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
-                    r.setAudioSamplingRate(44100)
-                    r.setAudioEncodingBitRate(96000)
-                    r.setOutputFile(file.path)
-                    r.prepare()
-                    r.start()
-                } catch (e: Exception) {
-                    recorder?.release()
-                    recorder = null
-                    vm.error = "Не удалось начать запись"
-                }
+        try {
+            val r = MediaRecorder()
+            recorder = r
+            r.setAudioSource(MediaRecorder.AudioSource.MIC)
+            r.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+            r.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+            r.setAudioSamplingRate(44100)
+            r.setAudioEncodingBitRate(96000)
+            r.setOutputFile(file.path)
+            r.prepare()
+            r.start()
+        } catch (e: Exception) {
+            recorder?.release()
+            recorder = null
+            vm.error = "Не удалось начать запись"
+        }
     }
     fun stopRecording(send:Boolean) {
         val active=recorder?:return
