@@ -207,6 +207,13 @@ class Network(val app: Context) {
                 .b("available")
         }
 
+    internal suspend fun buyGift(gift: StandardGift, target: String, requestId: String) =
+        withContext(Dispatchers.IO) {
+            val result = post("/rest/v1/rpc/blago_regular", obj("model_key" to gift.key,
+                "recipient_id" to target, "request_id" to requestId, "quoted_price" to gift.cost), access())
+            check(result.b("ok"))
+        }
+
     suspend fun qr(approve: Boolean, args: Obj) = withContext(Dispatchers.IO) {
         val method = if (approve) "approve" else "claim"
         post("/rest/v1/rpc/blago_qr_" + method, args, if (approve) access() else "")

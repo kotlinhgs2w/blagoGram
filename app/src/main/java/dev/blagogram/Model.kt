@@ -99,7 +99,7 @@ class Model(app: Application) : AndroidViewModel(app) {
         searchJob?.cancel()
         page = dest
         target = item
-        query = if (dest in peoplePages) item.s("peopleQuery") else ""
+        query = if (dest in peoplePages || dest == "Отправить подарок") item.s("peopleQuery") else ""
         before = ""
         highlight = ""
         room = Obj()
@@ -118,7 +118,7 @@ class Model(app: Application) : AndroidViewModel(app) {
     }
 
     fun search(s: String) {
-        if (page in peoplePages) {
+        if (page in peoplePages || page == "Отправить подарок") {
             target.put("peopleQuery", s)
             other = Obj()
         }
@@ -320,7 +320,8 @@ class Model(app: Application) : AndroidViewModel(app) {
                         } catch (_: java.io.IOException) { /* Optional on older servers. */ }
                         profile.put("collection", owned.optJSONArray("rows") ?: JSONArray())
                     }
-                    "Отправить подарок" -> net.rpc("market", obj("id" to user))
+                    "Отправить подарок" -> net.rpc("people", param)
+                    "Купить подарок" -> net.rpc("market", obj("id" to user))
                     "Маркет",
                     "Коллекция" -> net.rpc("market", param)
                     "Blago" -> net.rpc("ledger")

@@ -199,3 +199,30 @@ begin
  assert (result->>'uid')::uuid=a and result->>'sid'<>auth.jwt()->>'sid';
  delete from user_sessions where id=(result->>'sid')::uuid;
 end $$;
+
+-- Registration credit, self purchase, delivery, replay protection and ledger.
+do $$
+declare a uuid; b uuid; k uuid:=gen_random_uuid(); i uuid;
+begin
+ perform identity('{"op":"register","username":"gifttest","name":"Gift","device":"test","token":"gifttest","salt":"s","verifier":"v","recovery":"r"}');
+ b:=private.as_user('bobby'); a:=private.as_user('gifttest');
+ assert (blago('home')->>'balance')::bigint=600;
+ assert (select count(*) from wallet_transactions where uid=a and reason='welcome' and delta=600)=1;
+ assert not has_function_privilege('anon','blago_regular(text,uuid,uuid,integer)','execute');
+ perform blago_regular('RegularBear',a,k,15);
+ perform blago_regular('RegularBear',a,k,15);
+ assert (select balance from wallets where uid=a)=585;
+ assert (blago('market',jsonb_build_object('id',a))->'rows') @> '[{"art":"RegularBear","tradable":false}]'::jsonb;
+ begin perform blago_regular('RegularBear',b,k,15);raise exception 'replay';exception when raise_exception then assert sqlerrm='nonce';end;
+ begin perform blago_regular('RegularCup',a,gen_random_uuid(),1);raise exception 'price';exception when raise_exception then assert sqlerrm='stale';end;
+ perform blago_regular('RegularCake',b,gen_random_uuid(),50);
+ perform private.as_user('bobby');
+ assert (blago('home')->'gifts') @> '[{"art":"RegularCake"}]'::jsonb;
+ perform private.as_user('gifttest');
+ for j in 1..5 loop perform blago_regular('RegularCup',a,gen_random_uuid(),100);end loop;
+ begin perform blago_regular('RegularCake',a,gen_random_uuid(),50);raise exception 'overspend';exception when raise_exception then assert sqlerrm='balance';end;
+ assert (select balance from wallets where uid=a)=35;
+ assert (select sum(delta) from wallet_transactions where uid=a)=35;
+ update profiles set frozen=true where id=a;
+ begin perform blago_regular('RegularHeart',a,gen_random_uuid(),15);raise exception 'locked';exception when raise_exception then assert sqlerrm='frozen';end;
+end $$;

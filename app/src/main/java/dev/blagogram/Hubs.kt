@@ -12,6 +12,7 @@ import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
 
@@ -82,7 +83,7 @@ fun Preferences(vm: Model) {
             Shortcut(Icons.Default.Lock,Color(0xFF31B258),"Активные сессии","Устройства и управление входом") { vm.go("Сессии") }
         }
         GroupCard {
-            Shortcut(Icons.Default.Favorite,Color(0xFFE44876),"Отправить подарок","Из своей коллекции по @username") { vm.go("Отправить подарок") }
+            Shortcut(presentIcon,Color(0xFFFF8B22),"Отправить подарок","Себе или другому пользователю за Blago") { vm.go("Отправить подарок") }
             Shortcut(Icons.Default.ShoppingCart,Color(0xFF7956D9),"Маркет","Подарки, имена и номера") { vm.go("Маркет") }
             Shortcut(Icons.Default.Star,Color(0xFF09A99F),"Кошелёк",vm.home.s("balance")+" Blago") { vm.go("Blago") }
             Shortcut(Icons.Default.Favorite,Color(0xFFE5547B),"Premium") { vm.go("Premium") }
@@ -101,4 +102,19 @@ fun RowScope.ProfileShortcut(icon: ImageVector, label: String, action: () -> Uni
         Icon(icon,null,Modifier.size(22.dp))
         Text(label,fontSize = 12.sp,fontWeight = FontWeight.SemiBold)
     }
+}
+
+private val presentIcon by lazy {
+    ImageVector.Builder("Present",24.dp,24.dp,24f,24f).apply {
+        path(fill=SolidColor(Color.White)) {
+            moveTo(2f,8f); horizontalLineTo(11f); verticalLineTo(12f); horizontalLineTo(2f); close()
+            moveTo(13f,8f); horizontalLineTo(22f); verticalLineTo(12f); horizontalLineTo(13f); close()
+            moveTo(4f,13f); horizontalLineTo(11f); verticalLineTo(22f); horizontalLineTo(4f); close()
+            moveTo(13f,13f); horizontalLineTo(20f); verticalLineTo(22f); horizontalLineTo(13f); close()
+        }
+        path(stroke=SolidColor(Color.White),strokeLineWidth=1.8f) {
+            moveTo(12f,8f); curveTo(11f,-1f,0f,4f,8f,8f); horizontalLineTo(16f)
+            curveTo(24f,4f,13f,-1f,12f,8f)
+        }
+    }.build()
 }

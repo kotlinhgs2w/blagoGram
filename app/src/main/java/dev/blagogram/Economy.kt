@@ -93,6 +93,8 @@ fun Wallet(vm: Model) {
                 val note =
                     when (row.s("reason")) {
                         "issue" -> "Начисление"
+                        "welcome" -> "Бонус за регистрацию"
+                        "regular" -> "Покупка подарка"
                         "buy" -> if (n > 0) "Продажа" else "Покупка"
                         else -> "Перевод"
                     }
@@ -223,9 +225,12 @@ fun ItemDialog(vm: Model, i: Obj, close: () -> Unit) {
     DialogBox(itemName(i), close) {
         Art(i, true)
         Text(i.s("description"))
-        Note(pretty(i.s("backdrop")) + " · " + pretty(i.s("pattern")))
-        Note("Коллекция Blagogram · без прав на предмет в других сервисах")
-        Note(i.s("rarity") + " · " + i.s("id"))
+        if (i.s("art") in regularGifts) Note("Можно показать в профиле. Продажа и повторная отправка недоступны.")
+        else {
+            Note(pretty(i.s("backdrop")) + " · " + pretty(i.s("pattern")))
+            Note("Коллекция Blagogram · без прав на предмет в других сервисах")
+            Note(i.s("rarity") + " · " + i.s("id"))
+        }
         if (i.b("exclusive")) Note("Только для Premium ✦")
         TextButton({
             close()

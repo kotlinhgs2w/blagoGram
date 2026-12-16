@@ -5,6 +5,12 @@ import org.junit.Test
 
 class RulesTest {
     @Test
+    fun regularGiftPrices() {
+        assertEquals(listOf(15,15,25,25,50,50,50,100,100,100,50), regularGifts.values.map { it.cost })
+        assertEquals(11, regularGifts.values.map { it.original }.distinct().size)
+        assertTrue(regularGifts.keys.none { it in designs })
+    }
+    @Test
     fun qrProofAndDeadline() {
         val digest = qrDigest(1800000000L,"test")
         assertEquals("ed3d4ecf5101a80ecf2702c69c9abf06a7c4d0ba406b80cbbffb4f35a6e737a5", digest)

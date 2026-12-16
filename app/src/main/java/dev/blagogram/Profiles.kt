@@ -180,7 +180,7 @@ fun Profile(vm: Model) {
                     Tile(if (p.b("contact")) "Убрать из контактов" else "Добавить в контакты") {
                         vm.doOp("contact", id)
                     }
-                    Tile("Отправить подарок") { vm.go("Отправить подарок", p) }
+                    Tile("Отправить подарок") { vm.go("Купить подарок", p) }
                     Tile("Перевести Blago") { vm.go("Blago", p) }
                 }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

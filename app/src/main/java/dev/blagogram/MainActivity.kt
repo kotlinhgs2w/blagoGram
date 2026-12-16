@@ -332,7 +332,8 @@ fun App(vm: Model) {
                     GlassFrame(vm, dock) {
                         key(vm.page, vm.id, vm.frozen) {
                             when (vm.page) {
-                                "Отправить подарок" -> GiftPicker(vm)
+                                "Отправить подарок" -> GiftRecipients(vm)
+                                "Купить подарок" -> GiftPicker(vm)
                                 "Управление" -> OwnerPanel(vm)
                                 "Чаты" -> Chats(vm)
                                 "room" -> Room(vm)

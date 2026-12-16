@@ -44,8 +44,8 @@ begin
  perform private.issue(a,100,gen_random_uuid());
  d:=jsonb_build_object('nonce',gen_random_uuid(),'user','bobby','amount',30);
  perform blago('sendBlago',d);perform blago('sendBlago',d);
- assert (select balance from wallets where uid=a)=70;
- begin perform blago('sendBlago',d||jsonb_build_object('nonce',gen_random_uuid(),'amount',90));raise exception 'overspend';exception when raise_exception then assert sqlerrm='balance';end;
+ assert (select balance from wallets where uid=a)=670;
+ begin perform blago('sendBlago',d||jsonb_build_object('nonce',gen_random_uuid(),'amount',690));raise exception 'overspend';exception when raise_exception then assert sqlerrm='balance';end;
  i:=private.mint(b,'username','ab','test','⭐','Rare');
  perform private.as_user('bobby');
  perform blago('sell',jsonb_build_object('item',i,'amount',50,'nonce',gen_random_uuid()));
@@ -54,8 +54,8 @@ begin
  perform private.as_user('alice');
  x:=jsonb_build_object('item',i,'listing',l,'amount',1,'nonce',gen_random_uuid());
  perform blago('buy',x);perform blago('buy',x);
- assert (select balance from wallets where uid=a)=20;
- assert (select balance from wallets where uid=b)=78;
+ assert (select balance from wallets where uid=a)=620;
+ assert (select balance from wallets where uid=b)=678;
  assert (select uid from collectible_owners where item=i)=a;
  perform blago('show',x||jsonb_build_object('nonce',gen_random_uuid()));
  perform blago('favorite',x||jsonb_build_object('nonce',gen_random_uuid()));

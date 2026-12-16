@@ -542,18 +542,21 @@ private object Gallery {
                                 }
                             )
                             .also { manifest = it }
-                val row = index.optJSONObject(key) ?: return@withContext null
+                val regular = regularGifts[key]
+                val row = regular?.let { obj("sha256" to it.sha, "size" to it.bytes) }
+                    ?: index.optJSONObject(key) ?: return@withContext null
                 val file = File(ctx.cacheDir, "gift-" + row.s("sha256"))
                 val bytes =
                     if (file.isFile) file.readBytes()
                     else if (
-                        key in designs && ctx.assets.list("models")?.contains("$key.png") == true
+                        (regular != null || key in designs) && ctx.assets.list("models")?.contains("$key.png") == true
                     )
                         ctx.assets.open("models/$key.png").use { it.readBytes() }
                     else
                         limit.withPermit {
                             val document = row.s("document")
-                            val url = if (document.isNotEmpty() && document.all { it in '0'..'9' })
+                            val url = if (regular != null) "https://api.changes.tg/original/${regular.original}.png"
+                            else if (document.isNotEmpty() && document.all { it in '0'..'9' })
                                 "https://api.changes.tg/document/$document.png"
                             else base.toHttpUrlSafe(row.s("path"))
                             http.newCall(Request.Builder().url(url).build()).execute().use { res ->
@@ -577,7 +580,7 @@ private object Gallery {
                 if (!file.exists()) file.writeBytes(bytes)
                 val opts =
                     BitmapFactory.Options().apply {
-                        inSampleSize = if (key in motifs) 8 else if (key in designs) 2 else 1
+                        inSampleSize = if (key in motifs) 8 else if (regular != null) 4 else if (key in designs) 2 else 1
                     }
                 BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)?.asImageBitmap()?.also {
                     bitmaps.put(key, it)
@@ -638,6 +641,15 @@ fun Backdrop(bg: String, pattern: String, chat: Boolean = false) {
 @Composable
 fun Art(i: Obj, large: Boolean = false, square: Boolean = false) {
     val code = i.s("art")
+    val regular = regularGifts[code]
+    if (regular != null) {
+        Box((if (square) Modifier.fillMaxSize() else Modifier.fillMaxWidth().height(if (large) 190.dp else 130.dp))
+            .clip(soft).background(MaterialTheme.colorScheme.surface),contentAlignment = Alignment.Center) {
+            val image = imageLayer(code)
+            if (image != null) Image(image,regular.title,Modifier.fillMaxSize(.82f)) else Text(regular.title)
+        }
+        return
+    }
     val model = code in designs
     val pic = if (model) imageLayer(code) else null
     Box(
