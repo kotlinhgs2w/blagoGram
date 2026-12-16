@@ -9,7 +9,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.*
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -639,6 +644,31 @@ fun Backdrop(bg: String, pattern: String, chat: Boolean = false) {
 }
 
 @Composable
+private fun LocalGiftArt(gift: StandardGift, modifier: Modifier) {
+    val layers = remember(gift.key) {
+        giftArtwork.getValue(gift.key).map { fill ->
+            val path = PathParser().parsePathString(fill.outline).toPath()
+            val bounds = path.getBounds()
+            val brush = Brush.verticalGradient(
+                listOf(Color(fill.top), Color(fill.bottom)),
+                startY = bounds.top,
+                endY = bounds.bottom,
+            )
+            path to brush
+        }
+    }
+    Canvas(modifier.semantics { contentDescription = gift.title }) {
+        val side = size.minDimension
+        withTransform({
+            translate((size.width - side) / 2f, (size.height - side) / 2f)
+            scale(side / 100f, side / 100f, pivot = Offset.Zero)
+        }) {
+            layers.forEach { (path, brush) -> drawPath(path, brush) }
+        }
+    }
+}
+
+@Composable
 fun Art(i: Obj, large: Boolean = false, square: Boolean = false) {
     val code = i.s("art")
     val regular = regularGifts[code]
@@ -646,7 +676,9 @@ fun Art(i: Obj, large: Boolean = false, square: Boolean = false) {
         Box((if (square) Modifier.fillMaxSize() else Modifier.fillMaxWidth().height(if (large) 190.dp else 130.dp))
             .clip(soft).background(MaterialTheme.colorScheme.surface),contentAlignment = Alignment.Center) {
             val image = imageLayer(code)
-            if (image != null) Image(image,regular.title,Modifier.fillMaxSize(.82f)) else Text(regular.title)
+            val frame = Modifier.fillMaxSize(.82f)
+            if (image != null) Image(image, regular.title, frame)
+            else LocalGiftArt(regular, frame)
         }
         return
     }
