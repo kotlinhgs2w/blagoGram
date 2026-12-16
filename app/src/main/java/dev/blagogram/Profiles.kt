@@ -308,6 +308,7 @@ fun SwitchLine(label: String, value: Boolean, change: (Boolean) -> Unit) {
 fun Settings(vm: Model) {
     if (vm.page == "Сессии") {
         Scroll {
+            ApproveQr(vm)
             vm.other.rows().forEach { s ->
                 val current = s.s("id") == vm.net.session.s("sid")
                 Tile(s.s("device"), stamp(s.s("created")), if (current) "Выйти" else "Завершить") {

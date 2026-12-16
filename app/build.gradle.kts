@@ -13,8 +13,8 @@ android {
         applicationId = "dev.blagogram.beta"
         minSdk = 26
         targetSdk = 35
-        versionCode = 11
-        versionName = "0.3.0-beta4"
+        versionCode = 12
+        versionName = "0.3.0-beta5"
         for (k in
             listOf(
                 "SUPABASE_URL",
@@ -53,6 +53,7 @@ android {
 }
 
 dependencies {
+    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-core")

@@ -177,3 +177,25 @@ begin
  perform private.as_user('alice');
  perform blago('unfreeze',jsonb_build_object('user','bobby','recipient',b,'nonce',gen_random_uuid()));
 end $$;
+
+do $$
+declare a uuid; t bigint:=floor(extract(epoch from clock_timestamp()))+100;
+ proof text:=repeat('a',64); h text; fresh text; result jsonb;
+begin
+ a:=private.as_user('alice');
+ h:=encode(sha256(convert_to('blago-qr-v1/'||t::text||'/'||proof,'UTF8')),'hex');
+ assert not has_function_privilege('anon','blago_qr_approve(text,bigint)','execute');
+ assert has_function_privilege('anon','blago_qr_claim(text,bigint,text)','execute');
+ assert blago_qr_claim(proof,t,'test')='{}'::jsonb;
+ assert blago_qr_approve(h,t-121)->>'error'='expired';
+ assert blago_qr_approve(h,t)->>'ok'='true';
+ assert blago_qr_claim(h,t,'test')='{}'::jsonb;
+ assert blago_qr_claim(proof,t+1,'test')='{}'::jsonb;
+ fresh:=blago_qr_claim(proof,t,'test')->>'token';
+ assert length(fresh)=43;
+ assert blago_qr_claim(proof,t,'test')='{}'::jsonb;
+ assert blago_qr_approve(h,t)->>'ok'='false';
+ result:=identity(jsonb_build_object('op','refresh','token',translate(encode(sha256(convert_to(fresh,'UTF8')),'base64'),'+/=','-_')));
+ assert (result->>'uid')::uuid=a and result->>'sid'<>auth.jwt()->>'sid';
+ delete from user_sessions where id=(result->>'sid')::uuid;
+end $$;

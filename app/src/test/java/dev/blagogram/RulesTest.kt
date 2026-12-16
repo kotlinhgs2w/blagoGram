@@ -5,6 +5,16 @@ import org.junit.Test
 
 class RulesTest {
     @Test
+    fun qrProofAndDeadline() {
+        val digest = qrDigest(1800000000L,"test")
+        assertEquals("ed3d4ecf5101a80ecf2702c69c9abf06a7c4d0ba406b80cbbffb4f35a6e737a5", digest)
+        val code = PairCode(1800000000L,digest)
+        assertEquals(code,parsePair(code.payload(),1799999900L))
+        assertNull(parsePair(code.payload(),1800000000L))
+        assertNull(parsePair(code.payload(),1799999700L))
+        assertNull(parsePair("https://example.org",1799999900L))
+    }
+    @Test
     fun newConversationInputs() {
         assertEquals("Bob", peopleQuery(" @Bob "))
         assertEquals("", peopleQuery("@"))

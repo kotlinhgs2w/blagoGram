@@ -18,6 +18,29 @@ async function post(data,access,expected=200){
  assert.equal((await post({op:"home"},a.access)).me.name,p.name)
  assert.equal((await post({...p,op:"login"})).uid,a.uid)
  await post({...p,op:"login",password:uuid()},null,401)
+ const qr=async(method,data,access)=>{
+  const response=await fetch("http://127.0.0.1:3000/rpc/blago_qr_"+method,{
+   method:"POST",headers:{"Content-Type":"application/json",...(access?{Authorization:"Bearer "+access}:{})},
+   body:JSON.stringify(data)})
+  assert.equal(response.status,200)
+  return response.json()
+ }
+ const proof=require("node:crypto").randomBytes(32).toString("hex")
+ const valid_until=Math.floor(Date.now()/1000)+100
+ const challenge_id=require("node:crypto").createHash("sha256").update("blago-qr-v1/"+valid_until+"/"+proof).digest("hex")
+ const claim=()=>qr("claim",{proof,valid_until,device_name:"test"})
+ assert.deepEqual(await claim(),{})
+ assert((await qr("approve",{challenge_id,valid_until},a.access)).ok)
+ const results=await Promise.all([claim(),claim()])
+ const tokens=results.filter(x=>x.token)
+ assert.equal(tokens.length,1)
+ const linked=await post({op:"refresh",token:tokens[0].token})
+ assert.equal(linked.uid,a.uid)
+ assert.notEqual(linked.sid,a.sid)
+ assert.equal((await post({op:"home"},linked.access)).me.name,p.name)
+ await post({op:"revoke",p:{id:linked.sid}},a.access)
+ await post({op:"refresh",token:linked.token},null,401)
+ console.log("QR pairing, concurrent claim, independent session and revocation passed")
  const refresh=await post({op:"refresh",token:a.token});assert.equal(refresh.sid,a.sid)
  const b=await post({...p,op:"recover",code:a.code,password:"New-1-"+uuid()});assert.equal(b.uid,a.uid)
  await post({op:"refresh",token:a.token},null,401)

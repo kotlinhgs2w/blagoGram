@@ -207,6 +207,11 @@ class Network(val app: Context) {
                 .b("available")
         }
 
+    suspend fun qr(approve: Boolean, args: Obj) = withContext(Dispatchers.IO) {
+        val method = if (approve) "approve" else "claim"
+        post("/rest/v1/rpc/blago_qr_" + method, args, if (approve) access() else "")
+    }
+
     suspend fun rpc(op: String, p: Obj = Obj()) =
         withContext(Dispatchers.IO) {
             post("/rest/v1/rpc/blago", obj("op" to op, "p" to p), access())

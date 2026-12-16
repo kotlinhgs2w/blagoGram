@@ -368,7 +368,7 @@ fun App(vm: Model) {
 }
 
 @Composable
-fun Auth(vm: Model) {
+fun ClassicAuth(vm: Model, back: () -> Unit) {
     var mode by remember { mutableStateOf("Вход") }
     var user by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -379,7 +379,7 @@ fun Auth(vm: Model) {
     var available by remember { mutableStateOf("") }
     val valid = user.matches(Regex("[a-z][a-z0-9_]{4,23}"))
     Scroll {
-        Spacer(Modifier.height(26.dp))
+        TextButton(back) { Text("‹  Новый вход") }
         Image(painterResource(R.drawable.mark), null, Modifier.size(76.dp))
         Text("Blagogram Beta", fontSize = 36.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1).sp)
         Text(
