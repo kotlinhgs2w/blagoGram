@@ -362,7 +362,7 @@ fun Settings(vm: Model) {
             val themes =
                 listOf("Система", "Светлая", "Тёмная") +
                     if (p.b("premium")) listOf("Мята ✦") else emptyList()
-            Chips(themes, themes.getOrElse(vm.theme) { themes.first() }) {
+            Chips(themes, themes.getOrNull(vm.theme).orEmpty()) {
                 vm.setStyle(themes.indexOf(it))
             }
         }

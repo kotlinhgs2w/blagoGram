@@ -22,7 +22,7 @@ val extraPages=listOf("Возможности","Истории","Избранн�
 fun Model.extra(op:String,p:Obj=Obj(),done:(Obj)->Unit={})=runAction {
     val r=net.plus(op,p.put("nonce",nonce()))
     done(r)
-    android.widget.Toast.makeText(net.app,r.s("note").ifBlank{"Готово"},0).show()
+    android.widget.Toast.makeText(net.app,r.s("note").ifBlank{"Готово"},android.widget.Toast.LENGTH_SHORT).show()
     refresh()
 }
 @Composable
@@ -107,6 +107,10 @@ fun PlusProfile(vm:Model,p:Obj,own:Boolean){
     var qr by remember{mutableStateOf(false)}
     if(info.has("xp")){
         Sheet{
+            info.optJSONObject("star")?.let { star ->
+                Row(verticalAlignment=Alignment.CenterVertically){ Box(Modifier.size(68.dp)){Art(star)}; Spacer(Modifier.width(10.dp)); Text(star.s("title")+" #"+star.s("edition")) }
+                if(own)TextButton({vm.extra("feature"){vm.back()}}){Text("Снять закрепление")}
+            }
             Note("Уровень "+(1+info.optInt("xp")/100)+" · "+info.s("xp")+" XP · с "+info.s("since"))
             if(info.s("birth").isNotBlank())Text("🎂 "+info.s("birth"))
             if(info.s("channel").isNotBlank())Text("📣 "+info.s("channel"))
@@ -207,10 +211,10 @@ fun Extras(vm:Model){
                 var mode by remember{mutableStateOf("Бонус")}
                 Sheet{
                     Note("Аккаунты "+state.s("users")+" · сообщения "+state.s("messages")+" · бонус "+state.s("bonus"))
-                    Chips(listOf("Бонус","Premium","Создать код","Цена","Объявление"),mode){mode=it;value="";amount=""}
+                    Chips(listOf("Бонус","Premium","Создать код","Цена","Бан","Объявление"),mode){mode=it;value="";amount=""}
                     if(mode=="Цена")regularGifts.values.forEach{gift->TextButton({value=gift.key}){Text(gift.title+if(value==gift.key)" ✓" else "")}}
-                    else if(mode!="Бонус")Input(when(mode){"Premium"->"@username";"Создать код"->"Одноразовый код";else->"Текст для всех"},value){value=it}
-                    if(mode!="Объявление")Input(if(mode=="Premium")"Месяцы (1–12)" else "Blago",amount){amount=it.filter(Char::isDigit)}
+                    else if(mode!="Бонус")Input(when(mode){"Бан","Premium"->"@username";"Создать код"->"Одноразовый код";else->"Текст для всех"},value){value=it}
+                    if(mode!="Объявление")Input(if(mode=="Бан")"Бан в часах, 0 для снятия" else if(mode=="Premium")"Месяцы (1–12)" else "Blago",amount){amount=it.filter(Char::isDigit)}
                     Action("Применить"){submit("admin",obj("mode" to mode,"value" to value,"amount" to amount))}
                 }
                 Sheet{Title("Последние жалобы");state.rows().forEach{r->Text("@"+r.s("username")+" · "+r.s("reason"))}}
@@ -246,6 +250,7 @@ fun StoryList(vm:Model,state:Obj,refresh:()->Unit){
         AnimatedBody(r.s("body"))
         if(r.b("mine")){
             Note((if(r.b("archived"))"Архив · " else "")+"Просмотры "+r.s("views")+" · ❤️ "+r.s("likes"))
+            TextButton({vm.extra("pinStory",obj("id" to r.s("id"))){refresh()}}){Text(if(r.b("pinned"))"Открепить" else "Закрепить после 24 часов")}
             TextButton({vm.extra("removeStory",obj("id" to r.s("id"))){refresh()}}){Text("Удалить")}
         }else{
             LaunchedEffect(Unit){runCatching{vm.net.plus("view",obj("id" to r.s("id")))}}
@@ -258,6 +263,28 @@ fun StoryList(vm:Model,state:Obj,refresh:()->Unit){
 }
 @Composable
 fun Announcement(vm:Model){
+    val login=vm.home.s("new_login")
+    if(login.isNotEmpty())Tile("Новый вход · "+stamp(login),"Проверить устройства"){vm.go("Сессии")}
     val a=plusData(vm,"news").s("body")
     if(a.isNotBlank())Sheet{Note("Blagogram · объявление");Text(a)}
+}
+@Composable
+fun TimerSheet(vm:Model,chat:String,draft:String,close:()->Unit,sent:()->Unit){
+    val queue=plusData(vm,"queue",chat)
+    var minutes by remember{mutableStateOf("60")}
+    DialogBox("Отложенные сообщения",close){
+        Note("Текст отправится при первом обновлении чатов любым участником после указанного времени.")
+        if(draft.isNotBlank()){
+            Text(draft.take(100))
+            Input("Через сколько минут",minutes){minutes=it.filter(Char::isDigit).take(5)}
+            Action("Отложить",(minutes.toIntOrNull()?:0) in 1..43200){
+                vm.extra("schedule",obj("id" to chat,"minutes" to minutes,"body" to draft)){sent()}
+            }
+        }else Note("Напишите текст в чате и нажмите на часы рядом с отправкой.")
+        queue.rows().forEach{r->
+            Tile(r.s("body").ifBlank{"Автоудаление"},stamp(r.s("date")),"Отменить"){
+                vm.extra("untimer",obj("id" to r.s("id"))){close()}
+            }
+        }
+    }
 }

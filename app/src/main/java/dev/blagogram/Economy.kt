@@ -233,6 +233,7 @@ fun ItemDialog(vm: Model, i: Obj, close: () -> Unit) {
         Art(i, true)
         Text(i.s("description"))
         if(mine && !listed && i.s("art") in regularGifts) Upgrade(vm,i,close)
+        if(mine && i.b("displayed") && i.s("kind")=="gift")Action("Закрепить в шапке профиля"){vm.extra("feature",obj("id" to i.s("id"))){close()}}
         if(!mine && !listed && i.s("kind")=="gift" && i.s("art") !in regularGifts) Action("Предложить обмен"){close();vm.go("Обмены",i)}
         if (i.s("art") in regularGifts) Note("Можно показать в профиле. Продажа и повторная отправка недоступны.")
         else {

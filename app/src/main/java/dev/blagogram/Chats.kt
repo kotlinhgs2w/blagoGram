@@ -1,6 +1,7 @@
 package dev.blagogram
 
 import android.Manifest
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import android.media.MediaRecorder
@@ -154,12 +155,14 @@ fun Room(vm: Model) {
     val owner = c.s("creator") == vm.uid
     val write = !vm.frozen && (c.s("kind") != "channel" || owner)
     val chat = vm.id
+    val touch=androidx.compose.ui.platform.LocalHapticFeedback.current
     val key = "draft/" + vm.uid + "/" + chat
     var draft by remember { mutableStateOf(vm.net.vault.read(key)) }
     var selected by remember { mutableStateOf<Obj?>(null) }
     var reply by remember { mutableStateOf<Obj?>(null) }
     var edit by remember { mutableStateOf<Obj?>(null) }
     var menu by remember { mutableStateOf(false) }
+    var timers by remember { mutableStateOf(false) }
     var searching by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<Obj?>(null) }
     var forward by remember { mutableStateOf<Obj?>(null) }
@@ -277,7 +280,7 @@ fun Room(vm: Model) {
                                 .pointerInput(write,m.s("id")) {
                                     var dx=0f
                                     detectHorizontalDragGestures(onDragStart={dx=0f},onDragEnd={
-                                        if(write && dx < -60.dp.toPx()){reply=m;edit=null}
+                                        if(write && dx < -60.dp.toPx()){touch.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress);reply=m;edit=null}
                                     }){_,drag->dx+=drag}
                                 }
                                 .combinedClickable(enabled = !vm.frozen,onDoubleClick={vm.doOp("react",obj("id" to m.s("id"),"chat" to chat,"emoji" to "❤️"))},onClick = { selected = m }, onLongClick = { selected = m })
@@ -384,6 +387,7 @@ fun Room(vm: Model) {
                     shape = soft,
                     maxLines = 5,
                 )
+                if(draft.isNotBlank() && edit==null)TextButton({timers=true},modifier=Modifier.width(43.dp),contentPadding=PaddingValues(0.dp)){Text("◷",fontSize=24.sp)}
                 if (draft.isNotBlank())
                     IconButton({
                         val p = obj("chat" to chat, "body" to draft, "reply" to reply?.s("id"))
@@ -400,8 +404,10 @@ fun Room(vm: Model) {
         }
     }
     if (vm.frozen) return
+    if(timers) TimerSheet(vm,chat,draft,{timers=false},{clear();timers=false})
     if (menu)
         DialogBox(c.s("title"), { menu = false }) {
+            if(write) Action("Отложенные сообщения"){menu=false;timers=true}
             if (owner && c.s("kind") != "dm") {
                 var user by remember { mutableStateOf("") }
                 Input("Имя пользователя", user) { user = it.removePrefix("@") }
@@ -430,6 +436,7 @@ fun Room(vm: Model) {
                     selected = null
                 }
                 MenuLine("В избранное") { vm.extra("save",obj("id" to m.s("id"))); selected=null }
+                if(m.s("sender")==vm.uid)MenuLine("Удалить через 24 часа"){vm.extra("expire",obj("id" to m.s("id"),"minutes" to 1440));selected=null}
                 if (write) MenuLine("Ответить") { reply = m; edit = null; selected = null }
                 CopyOptions(vm,m) { selected = null }
                 MenuLine("Переслать") { forward = m; selected = null }
@@ -484,9 +491,9 @@ fun Room(vm: Model) {
 fun Recorder(vm: Model, chat: String) {
     var recorder by remember { mutableStateOf<MediaRecorder?>(null) }
     val file = remember { File(vm.net.app.cacheDir, nonce() + ".m4a") }
-    val grant =
-        rememberLauncherForActivityResult(RequestPermission()) { ok ->
-            if (ok)
+    var handsFree by remember { mutableStateOf(false) }
+    fun beginRecording() {
+        if (recorder!=null) return
                 try {
                     val r = MediaRecorder()
                     recorder = r
@@ -503,28 +510,40 @@ fun Recorder(vm: Model, chat: String) {
                     recorder = null
                     vm.error = "Не удалось начать запись"
                 }
-            else vm.error = "Нужен доступ к микрофону"
-        }
+    }
+    fun stopRecording(send:Boolean) {
+        val active=recorder?:return
+        val ok=runCatching { active.stop() }.isSuccess
+        active.release()
+        recorder=null
+        if(send && ok)vm.upload(chat,null,file)
+        else {file.delete();if(send)vm.error="Запись слишком короткая"}
+    }
+    val grant=rememberLauncherForActivityResult(RequestPermission()){ok->
+        if(ok){handsFree=true;beginRecording()}else vm.error="Нужен доступ к микрофону"
+    }
     DisposableEffect(Unit) {
         onDispose {
             recorder?.release()
             if (recorder != null) file.delete()
         }
     }
-    TextButton({ grant.launch(Manifest.permission.RECORD_AUDIO) }, enabled = !vm.busy) {
-        Text("Голос")
-    }
-    recorder?.let { r ->
-        fun finish(send: Boolean) {
-            val ok = runCatching { r.stop() }.isSuccess
-            r.release()
-            recorder = null
-            if (send && ok) vm.upload(chat, null, file)
-            else {
-                file.delete()
-                if (send) vm.error = "Запись слишком короткая"
+    Text(if(recorder==null)"Голос" else "●",Modifier.pointerInput(vm.busy){
+        if(!vm.busy)detectTapGestures(onPress={
+            if(vm.net.app.checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=android.content.pm.PackageManager.PERMISSION_GRANTED){
+                grant.launch(Manifest.permission.RECORD_AUDIO)
+            }else{
+                handsFree=false
+                val start=android.os.SystemClock.elapsedRealtime()
+                beginRecording()
+                val released=tryAwaitRelease()
+                if(released && android.os.SystemClock.elapsedRealtime()-start<350) handsFree=true
+                else stopRecording(released)
             }
-        }
+        })
+    }.padding(12.dp),color=MaterialTheme.colorScheme.primary)
+    if(handsFree)recorder?.let { r ->
+        fun finish(send:Boolean)=stopRecording(send)
         var seconds by remember { mutableIntStateOf(0) }
         LaunchedEffect(r) {
             while (true) {
