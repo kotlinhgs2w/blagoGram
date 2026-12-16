@@ -13,7 +13,7 @@ android {
         applicationId = "dev.blagogram.beta"
         minSdk = 26
         targetSdk = 35
-        versionCode = 16
+        versionCode = 17
         versionName = "0.3.0-beta7"
         for (k in
             listOf(

@@ -9,6 +9,9 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.*
@@ -121,13 +124,13 @@ fun PlusProfile(vm:Model,p:Obj,own:Boolean){
 }
 @Composable
 fun Extras(vm:Model){
+    if(vm.page=="Панель Beta" && (!vm.me.b("owner") || vm.frozen)) return
     var reload by remember{mutableIntStateOf(0)}
     val state=key(reload){plusData(vm,when(vm.page){
         "Мой профиль"->"info";"Обмены"->"offers";"Истории"->"feed";"Избранное"->"saved";"Панель Beta"->"stats";else->"settings"
     })}
     fun submit(op:String,p:Obj=Obj()){vm.extra(op,p){reload++}}
     var value by remember{mutableStateOf("")}
-    var amount by remember{mutableStateOf("")}
     Scroll{
         if(state.b("failed")){
             Sheet{Note("Нет связи с сервисом Beta 7. Проверьте сеть и обновление базы данных.");Action("Повторить"){reload++}}
@@ -192,18 +195,7 @@ fun Extras(vm:Model){
                 }}
                 Sheet{Title("Топ коллекций");state.rows("top").forEach{r->Text("@"+r.s("username")+"   ·   "+r.s("n"))}}
             }
-            "Панель Beta"->{
-                var mode by remember{mutableStateOf("Бонус")}
-                Sheet{
-                    Note("Аккаунты "+state.s("users")+" · сообщения "+state.s("messages")+" · бонус "+state.s("bonus"))
-                    Chips(listOf("Бонус","Premium","Создать код","Цена","Бан","Объявление"),mode){mode=it;value="";amount=""}
-                    if(mode=="Цена")regularGifts.values.forEach{gift->TextButton({value=gift.key}){Text(gift.title+if(value==gift.key)" ✓" else "")}}
-                    else if(mode!="Бонус")Input(when(mode){"Бан","Premium"->"@username";"Создать код"->"Одноразовый код";else->"Текст для всех"},value){value=it}
-                    if(mode!="Объявление")Input(if(mode=="Бан")"Бан в часах, 0 для снятия" else if(mode=="Premium")"Месяцы (1–12)" else "Blago",amount){amount=it.filter(Char::isDigit)}
-                    Action("Применить"){submit("admin",obj("mode" to mode,"value" to value,"amount" to amount))}
-                }
-                Sheet{Title("Последние жалобы");state.rows().forEach{r->Text("@"+r.s("username")+" · "+r.s("reason"))}}
-            }
+            "Панель Beta" -> OwnerTools(vm,state){reload++}
         }
         TextButton({reload++}){Text("Обновить")}
     }
@@ -269,6 +261,90 @@ fun TimerSheet(vm:Model,chat:String,draft:String,close:()->Unit,sent:()->Unit){
         queue.rows().forEach{r->
             Tile(r.s("body").ifBlank{"Автоудаление"},stamp(r.s("date")),"Отменить"){
                 vm.extra("untimer",obj("id" to r.s("id"))){close()}
+            }
+        }
+    }
+}
+
+@Composable
+private fun OwnerTools(vm: Model, state: Obj, refresh: () -> Unit) {
+    var mode by remember { mutableStateOf("") }
+    Sheet {
+        Text("Аккаунты · " + state.s("users"))
+        Text("Сообщения · " + state.s("messages"))
+    }
+    GroupCard {
+        Shortcut(Icons.Default.Star, Color(0xFF0BA990), "Бонус за регистрацию",
+            state.s("bonus") + " Blago для новых аккаунтов") { mode = "Бонус" }
+        Shortcut(presentIcon, Color(0xFFFF9228), "Цены подарков", "Стоимость в Blago") { mode = "Цена" }
+        Shortcut(Icons.Default.Add, Color(0xFF3998E7), "Создать промокод", "Одноразовое начисление Blago") { mode = "Создать код" }
+        Shortcut(Icons.Default.Favorite, Color(0xFFDB538A), "Выдать Premium", "От 1 до 12 месяцев") { mode = "Premium" }
+    }
+    GroupCard {
+        Shortcut(Icons.Default.Lock, Color(0xFFE55754), "Временный бан", "Заблокировать или снять бан") { mode = "Бан" }
+        Shortcut(Icons.Default.Edit, Color(0xFF7956D9), "Объявление", "Для всех пользователей") { mode = "Объявление" }
+    }
+    Sheet {
+        Title("Последние жалобы")
+        if (state.rows().isEmpty()) Note("Жалоб пока нет")
+        state.rows().forEach { Text("@"+it.s("username")+" · "+it.s("reason")) }
+    }
+    if (mode.isEmpty()) return
+    var value by remember(mode) { mutableStateOf("") }
+    var number by remember(mode) { mutableStateOf("") }
+    val title = when(mode) {
+        "Цена" -> "Цена подарка"
+        "Бонус" -> "Бонус за регистрацию"
+        "Создать код" -> "Создать промокод"
+        "Premium" -> "Выдать Premium"
+        "Бан" -> "Временный бан"
+        else -> "Объявление"
+    }
+    DialogBox(title, { mode = "" }) {
+        when (mode) {
+            "Цена" -> {
+                val gifts = regularGifts.values.toList()
+                Chips(gifts.map { it.title },regularGifts[value]?.title.orEmpty()) { name ->
+                    value = gifts.first { it.title == name }.key
+                    number = ""
+                }
+            }
+            "Бонус" -> Note("Только для новых аккаунтов")
+            "Объявление" -> {
+                Input("Текст для всех", value, lines = 4) { value = it.take(500) }
+                Note("Пустой текст уберёт объявление.")
+            }
+            "Создать код" -> Input("Промокод от 4 символов", value) { value = it.take(80) }
+            else -> Input("@username", value) { value = it.trim().removePrefix("@").take(24) }
+        }
+        if (mode != "Объявление") {
+            val label = when(mode) {
+                "Бан" -> "Часы, 0 для снятия"
+                "Premium" -> "Срок в месяцах"
+                else -> "Blago"
+            }
+            Input(label,number) { number = it.filter { c -> c in '0'..'9' }.take(7) }
+        }
+        val n = number.toIntOrNull() ?: -1
+        val valid = when(mode) {
+            "Бан" -> value.isNotBlank() && n in 0..8760
+            "Premium" -> value.isNotBlank() && n in 1..12
+            "Бонус" -> n in 0..1000000
+            "Цена" -> value in regularGifts && n in 1..1000000
+            "Создать код" -> value.trim().length >= 4 && n in 1..1000000
+            else -> true
+        }
+        val action = when {
+            mode == "Бан" && n == 0 -> "Снять бан"
+            mode == "Бан" -> "Заблокировать"
+            mode == "Объявление" && value.isBlank() -> "Убрать объявление"
+            mode == "Объявление" -> "Опубликовать"
+            else -> "Применить"
+        }
+        Action(action,valid && !vm.busy) {
+            vm.extra("admin",obj("mode" to mode,"value" to value,"amount" to number)) {
+                mode = ""
+                refresh()
             }
         }
     }

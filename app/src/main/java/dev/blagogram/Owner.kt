@@ -7,6 +7,8 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -31,7 +33,12 @@ fun OwnerPanel(vm: Model) {
         vm.doOp("ownerLookup", obj("user" to key)) { if (user == key) account = it }
     }
     Scroll {
-        Banner("Владелец", "BLAGOGRAM   /   УПРАВЛЕНИЕ")
+        GroupCard {
+            Shortcut(Icons.Default.Settings,Color(0xFF7056BC),"Панель Beta","Бонусы, цены, Premium и модерация") {
+                vm.go("Панель Beta")
+            }
+        }
+        Title("Управление аккаунтом")
         if (notice != "") Sheet { Text(notice, fontWeight = FontWeight.Bold) }
         Sheet {
             Input("Основной @username", user) {
@@ -243,7 +250,11 @@ fun OwnerPanel(vm: Model) {
 fun OwnerBinding(vm: Model) {
     var expanded by remember { mutableStateOf(false) }
     if (vm.me.b("owner"))
-        Tile("Панель владельца", "Аккаунты, Blago и коллекции", "→") { vm.go("Управление") }
+        GroupCard {
+            Shortcut(Icons.Default.Person,violet,"Панель владельца","Аккаунты, коллекции и настройки Beta") {
+                vm.go("Управление")
+            }
+        }
     else if (!vm.me.b("ownerAssigned")) {
         TextButton({ expanded = !expanded }) { Text("Настройка владельца сервера") }
         if (expanded)

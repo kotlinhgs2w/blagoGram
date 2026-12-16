@@ -100,12 +100,7 @@ fun Preferences(vm: Model) {
             Shortcut(presentIcon,Color(0xFF38B76C),"Промокоды","Активировать код на Blago") { vm.go("Промокоды") }
             Shortcut(Icons.Default.Favorite,Color(0xFFE5547B),"Premium","Подписка для себя или в подарок") { vm.go("Premium") }
         }
-        if (p.b("owner")) {
-            GroupCard {
-                Shortcut(Icons.Default.Person,violet,"Панель владельца","Аккаунты, Blago и коллекции") { vm.go("Управление") }
-                Shortcut(Icons.Default.Settings,Color(0xFF7056BC),"Панель Beta","Цены, бонусы, промокоды и жалобы") { vm.go("Панель Beta") }
-            }
-        } else OwnerBinding(vm)
+        OwnerBinding(vm)
         TextButton({ vm.logout() }) { Text("Выйти из аккаунта", color = MaterialTheme.colorScheme.error) }
         Note("Blagogram · Liquid Glass · " + BuildConfig.VERSION_NAME)
         Spacer(Modifier.height(dockSpace))
@@ -121,7 +116,7 @@ fun RowScope.ProfileShortcut(icon: ImageVector, label: String, action: () -> Uni
     }
 }
 
-private val presentIcon by lazy {
+internal val presentIcon by lazy {
     ImageVector.Builder("Present",24.dp,24.dp,24f,24f).apply {
         path(fill=SolidColor(Color.White)) {
             moveTo(2f,8f); horizontalLineTo(11f); verticalLineTo(12f); horizontalLineTo(2f); close()
