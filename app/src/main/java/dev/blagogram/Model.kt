@@ -20,8 +20,6 @@ class Model(app: Application) : AndroidViewModel(app) {
 
     var authenticated by mutableStateOf(uid.isNotEmpty())
     var configured by mutableStateOf(validProject(net.url, net.key))
-    var opacity by mutableFloatStateOf(net.prefs.getFloat("opacity",.71f))
-    var locked by mutableStateOf(net.prefs.getBoolean("lock",false))
     var glass by mutableStateOf(net.prefs.getBoolean("glass", true))
     var theme by mutableStateOf(net.prefs.getInt("theme", 0))
     var wallpaper by mutableStateOf(net.prefs.getString("wallpaper", "").orEmpty())
@@ -79,6 +77,8 @@ class Model(app: Application) : AndroidViewModel(app) {
     var highlight by mutableStateOf("")
 
     fun follow(url: String) {
+        val gift=Regex("blagogram://gift/([a-f0-9-]{36})/([a-f0-9-]{36})").matchEntire(url)
+        if(gift!=null && authenticated){go("Профиль",obj("id" to gift.groupValues[1],"gift" to gift.groupValues[2]));return}
         pendingLink = parseMessage(url) ?: return
         if (authenticated) refresh()
     }

@@ -1,4 +1,5 @@
 package dev.blagogram
+import androidx.compose.ui.graphics.Brush
 
 import android.graphics.Bitmap
 import kotlinx.coroutines.*
@@ -77,6 +78,7 @@ fun Profile(vm: Model) {
         return
     }
     val name = p.s("username")
+    val linked=vm.target.s("gift")
     val id = obj("id" to p.s("id"))
     val collection =
         vm.other
@@ -88,11 +90,16 @@ fun Profile(vm: Model) {
             .filter { it.s("kind") in listOf("number", "username") }
             .sortedBy { it.s("kind") != "number" }
     val gifts = collection.filterNot { it.s("kind") in listOf("number", "username") }
-    var selected by remember { mutableStateOf("") }
-    var details by remember { mutableStateOf(false) }
+    var selected by remember { mutableStateOf(linked) }
+    var details by remember { mutableStateOf(linked!="") }
     var report by remember { mutableStateOf(false) }
     var publishedOnly by remember { mutableStateOf(false) }
-    val grid = if (publishedOnly) gifts.filter { it.b("displayed") } else gifts
+    var tab by remember{mutableStateOf("Подарки")}
+    val data=showcaseData(vm,"profile",p.s("id"))
+    val info=plusData(vm,"info",p.s("id"))
+    val tint=tints[data.s("tint")]?:MaterialTheme.colorScheme.onSurface
+    val shade=tints[data.s("bg")]?:Color(0xFF2488DA)
+    val grid = if(tab!="Подарки") emptyList() else if (publishedOnly) gifts.filter { it.b("displayed") } else gifts
 
     LazyVerticalGrid(
         columns = GridCells.Fixed(3),
@@ -103,17 +110,26 @@ fun Profile(vm: Model) {
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Column(Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                Column(Modifier.fillMaxWidth().clip(soft).background(Brush.verticalGradient(listOf(shade.copy(.26f),Color.Transparent))).padding(vertical = 14.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Face(vm,p,98)
+                    Row(verticalAlignment=Alignment.CenterVertically){Portrait(vm,p,data);info.optJSONObject("star")?.let{star->Box(Modifier.size(38.dp)){Art(star,square=true)}}}
                     AccountLabel(p, p.s("name") + if (p.b("premium")) " ✦" else "",
-                        size = 23.sp, weight = FontWeight.Bold, lines = 2)
+                        color=tint,size = 23.sp, weight = FontWeight.Bold, lines = 2)
                     AccountLabel(p, "@" + name, color = MaterialTheme.colorScheme.primary, weight = FontWeight.Normal)
                     if (p.s("status").isNotBlank()) Note(p.s("status"))
                 }
+                if(info.s("since")!="")Note("В Blagogram с "+info.s("since").split("-").reversed().joinToString("."))
+                if(data.s("title")!="")Tile("📣 "+data.s("title"),"Личный канал"){
+                    val channel=vm.home.rows("chats").find{it.s("id")==data.s("channel")}
+                    if(channel!=null)vm.go("room",channel) else vm.error="Вы не подписаны на этот канал"
+                }
+                val stars=data.rows("pins")
+                if(stars.isNotEmpty())Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){
+                    stars.forEach{star->Box(Modifier.size(82.dp).clickable{selected=star.s("id");details=true}){Art(star,square=true)}}
+                }
                 ProfileCard(vm,own,p)
-                PlusProfile(vm,p,own)
+                if(own)Tile("Оформить профиль","Фото, видео, цвет имени и личный канал"){vm.go("Мой профиль")}
                 if (own) Row(Modifier.fillMaxWidth(),horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     ProfileShortcut(Icons.Default.Edit,"Изменить") { vm.go("Аккаунт") }
                     ProfileShortcut(Icons.Default.Favorite,"Подарок") { vm.go("Отправить подарок") }
@@ -184,6 +200,8 @@ fun Profile(vm: Model) {
                     Tile("Отправить подарок") { vm.go("Купить подарок", p) }
                     Tile("Перевести Blago") { vm.go("Blago", p) }
                 }
+                Chips(listOf("Публикации","Подарки","Медиа"),tab){tab=it}
+                if(tab!="Подарки")Highlights(vm,data,tab) else {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         "Подарки · " + grid.size,
@@ -211,6 +229,7 @@ fun Profile(vm: Model) {
                             if (own && !publishedOnly) "Здесь появятся ваши подарки"
                             else "В профиле пока нет подарков"
                         )
+                }
                 }
             }
         }
@@ -362,12 +381,13 @@ fun Settings(vm: Model) {
             val themes =
                 listOf("Система", "Светлая", "Тёмная") +
                     if (p.b("premium")) listOf("Мята ✦") else emptyList()
-            Chips(themes, themes.getOrNull(vm.theme).orEmpty()) {
+            Chips(themes, themes.getOrElse(vm.theme) { themes.first() }) {
                 vm.setStyle(themes.indexOf(it))
             }
         }
-            Sheet { Chips(listOf("AMOLED","Ice Blue","Midnight","Crystal"),listOf("AMOLED","Ice Blue","Midnight","Crystal").getOrNull(vm.theme-4).orEmpty()){vm.setStyle(4+listOf("AMOLED","Ice Blue","Midnight","Crystal").indexOf(it))}; Note("Непрозрачность панели"); Slider(vm.opacity,{vm.opacity=it},valueRange=.38f.. .95f,onValueChangeFinished={vm.net.prefs.edit().putFloat("opacity",vm.opacity).apply()}) }
             WallpaperSettings(vm)
+            var drift by remember{mutableStateOf(vm.net.prefs.getBoolean("drift",false))}
+            SwitchLine("Движение света на обоях",drift){drift=it;vm.net.prefs.edit().putBoolean("drift",it).apply()}
             return@Scroll
         }
         Sheet {

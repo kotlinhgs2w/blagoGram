@@ -34,8 +34,8 @@ fun OwnerPanel(vm: Model) {
     }
     Scroll {
         GroupCard {
-            Shortcut(Icons.Default.Settings,Color(0xFF7056BC),"Панель Beta","Бонусы, цены, Premium и модерация") {
-                vm.go("Панель Beta")
+            Shortcut(Icons.Default.Settings,Color(0xFF7056BC),"Управление сервисом","Бонусы, цены, Premium и модерация") {
+                vm.go("Управление сервисом")
             }
         }
         Title("Управление аккаунтом")

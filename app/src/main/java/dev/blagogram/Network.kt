@@ -219,6 +219,7 @@ class Network(val app: Context) {
         post("/rest/v1/rpc/blago_qr_" + method, args, if (approve) access() else "")
     }
 
+    suspend fun showcase(op:String,p:Obj=Obj()) = withContext(Dispatchers.IO) { post("/rest/v1/rpc/blago_showcase",obj("op" to op,"p" to p),access()) }
     suspend fun plus(op:String,p:Obj=Obj()) = withContext(Dispatchers.IO) { post("/rest/v1/rpc/blago_plus",obj("op" to op,"p" to p),access()) }
     suspend fun rpc(op: String, p: Obj = Obj()) =
         withContext(Dispatchers.IO) {

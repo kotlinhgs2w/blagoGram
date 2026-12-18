@@ -20,7 +20,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.*
 import androidx.compose.ui.viewinterop.AndroidView
 
-val extraPages=listOf("Истории","Избранное","Мой профиль","Обмены","Промокоды","Защита","Панель Beta")
+val extraPages=listOf("Истории","Избранное","Мой профиль","Обмены","Промокоды","Управление сервисом")
 
 fun Model.extra(op:String,p:Obj=Obj(),done:(Obj)->Unit={})=runAction {
     val r=net.plus(op,p.put("nonce",nonce()))
@@ -38,17 +38,6 @@ fun plusData(vm:Model,op:String,id:String=vm.uid):Obj {
     return state
 }
 @Composable
-fun Unlock(vm:Model){
-    val manager=LocalContext.current.getSystemService(KeyguardManager::class.java)
-    val auth=rememberLauncherForActivityResult(StartActivityForResult()){if(it.resultCode==android.app.Activity.RESULT_OK)vm.locked=false}
-    Box(Modifier.fillMaxSize().padding(24.dp),contentAlignment=Alignment.Center){
-        Action("Разблокировать Blagogram"){
-            val intent=manager.createConfirmDeviceCredentialIntent("Blagogram","Подтвердите вход")
-            if(intent!=null)auth.launch(intent) else if(!manager.isDeviceSecure) vm.locked=false
-        }
-    }
-}
-@Composable
 fun AnimatedBody(value:String){
     if(value in listOf("🔥","❤️","😂","👏","👍","⭐","💎","🎁","✦")){
         val pulse=rememberInfiniteTransition(label="emoji")
@@ -63,24 +52,6 @@ fun CircleClip(vm:Model,path:String){
     else key(file){AndroidView(factory={ctx-> VideoView(ctx).apply {
         setVideoPath(file);setOnPreparedListener{start()};setOnClickListener{if(isPlaying) pause() else start()}
     }},modifier=Modifier.size(206.dp).clip(CircleShape))}
-}
-@Composable
-fun PremiumPlans(vm:Model){
-    var user by remember{mutableStateOf(vm.me.s("username"))}
-    var months by remember{mutableStateOf("1")}
-    val cost=mapOf("1" to 500,"3" to 1200,"6" to 2000,"12" to 3500)
-    var confirm by remember{mutableStateOf(false)}
-    Sheet{
-        AnimatedBody("✦")
-        Input("Получатель @username",user){user=it.trim().removePrefix("@")}
-        Note("Срок в месяцах")
-        Chips(cost.keys.toList(),months){months=it}
-        Action("Premium за "+cost[months]+" Blago",user.isNotBlank()){confirm=true}
-    }
-    if(confirm)DialogBox("Premium для @$user",{confirm=false}){
-        Note("$months мес. · без автопродления")
-        Action("Списать "+cost[months]+" Blago",!vm.busy){vm.extra("subscribe",obj("user" to user,"months" to months)){confirm=false}}
-    }
 }
 @Composable
 fun PriceLine(rows:List<Obj>){
@@ -105,71 +76,25 @@ fun Upgrade(vm:Model,item:Obj,close:()->Unit){
     }
 }
 @Composable
-fun PlusProfile(vm:Model,p:Obj,own:Boolean){
-    val info=plusData(vm,"info",p.s("id"))
-    if(info.has("since")){
-        Sheet{
-            info.optJSONObject("star")?.let { star ->
-                Row(verticalAlignment=Alignment.CenterVertically){ Box(Modifier.size(68.dp)){Art(star)}; Spacer(Modifier.width(10.dp)); Text(star.s("title")+" #"+star.s("edition")) }
-                if(own)TextButton({vm.extra("feature"){vm.back()}}){Text("Снять закрепление")}
-            }
-            if(info.s("since").isNotBlank()) Note("Blagogram · "+info.s("since"))
-            if(info.s("birth").isNotBlank())Text("🎂 "+info.s("birth"))
-            if(info.s("channel").isNotBlank())Text("📣 "+info.s("channel"))
-            if(info.s("path").isNotBlank())AudioBubble(vm,info)
-            if(own)TextButton({vm.go("Мой профиль")}){Text("Настроить")}
-            else TextButton({vm.extra("block",obj("id" to p.s("id"))){vm.back()}}){Text("Заблокировать")}
-        }
-    }
-}
-@Composable
 fun Extras(vm:Model){
-    if(vm.page=="Панель Beta" && (!vm.me.b("owner") || vm.frozen)) return
+    if(vm.page=="Мой профиль"){ ShowcaseEditor(vm);return }
+    if(vm.page=="Управление сервисом" && (!vm.me.b("owner") || vm.frozen)) return
     var reload by remember{mutableIntStateOf(0)}
     val state=key(reload){plusData(vm,when(vm.page){
-        "Мой профиль"->"info";"Обмены"->"offers";"Истории"->"feed";"Избранное"->"saved";"Панель Beta"->"stats";else->"settings"
+        "Мой профиль"->"info";"Обмены"->"offers";"Истории"->"feed";"Избранное"->"saved";"Управление сервисом"->"stats";else->"settings"
     })}
     fun submit(op:String,p:Obj=Obj()){vm.extra(op,p){reload++}}
     var value by remember{mutableStateOf("")}
     Scroll{
         if(state.b("failed")){
-            Sheet{Note("Нет связи с сервисом Beta 7. Проверьте сеть и обновление базы данных.");Action("Повторить"){reload++}}
+            Sheet{Note("Нет связи с сервисом Blagogram. Проверьте сеть и обновление базы данных.");Action("Повторить"){reload++}}
             return@Scroll
         }
         if(state.length()==0){CircularProgressIndicator();return@Scroll}
         when(vm.page){
-            "Защита"->{
-                val manager=LocalContext.current.getSystemService(KeyguardManager::class.java)
-                var lock by remember{mutableStateOf(vm.net.prefs.getBoolean("lock",false))}
-                Sheet{
-                    SwitchLine("Блокировка при выходе",lock){
-                        if(it && !manager.isDeviceSecure)vm.error="Сначала настройте блокировку экрана Android"
-                        else {lock=it;vm.net.prefs.edit().putBoolean("lock",it).apply()}
-                    }
-                    Note("Используется системная защита Android. После возврата потребуется разблокировка.")
-                    Action("Активные сессии"){vm.go("Сессии")}
-                }
-                Sheet{Title("Чёрный список");Note("Блокируйте в профиле. Нажмите на имя здесь для разблокировки.")
-                    state.rows().forEach{r->Tile("@"+r.s("username"),"Разблокировать"){submit("unblock",r)}}
-                }
-            }
             "Промокоды"->Sheet{
                 Input("Промокод",value){value=it.trim()}
                 Action("Активировать",value.isNotEmpty()){submit("redeem",obj("code" to value))}
-            }
-            "Мой профиль"->{
-                var birthday by remember(state){mutableStateOf(state.s("birth"))}
-                var channel by remember(state){mutableStateOf(state.s("channel"))}
-                var path by remember(state){mutableStateOf(state.s("path"))}
-                val music=rememberLauncherForActivityResult(GetContent()){uri->if(uri!=null)vm.runAction{path=vm.net.upload(uri).s("path")}}
-                Sheet{
-                    Note("Эти данные будут видны в профиле. Можно указать день рождения, название канала или любимую музыку.")
-                    Input("День рождения",birthday){birthday=it.take(30)}
-                    Input("Личный канал",channel){channel=it.take(60)}
-                    Action(if(path.isBlank())"Выбрать MP3" else "Заменить музыку"){music.launch("audio/mpeg")}
-                    if(path.isNotBlank())TextButton({path=""}){Text("Убрать музыку")}
-                    Action("Сохранить"){submit("profile",obj("birth" to birthday,"channel" to channel,"path" to path))}
-                }
             }
             "Избранное"->{
                 Sheet{Input("Заметка для себя",value){value=it};Action("Сохранить",value.isNotBlank()){submit("save",obj("body" to value));value=""}}
@@ -195,7 +120,7 @@ fun Extras(vm:Model){
                 }}
                 Sheet{Title("Топ коллекций");state.rows("top").forEach{r->Text("@"+r.s("username")+"   ·   "+r.s("n"))}}
             }
-            "Панель Beta" -> OwnerTools(vm,state){reload++}
+            "Управление сервисом" -> OwnerTools(vm,state){reload++}
         }
         TextButton({reload++}){Text("Обновить")}
     }
@@ -220,17 +145,27 @@ fun StoryList(vm:Model,state:Obj,refresh:()->Unit){
             vm.extra("story",obj("body" to caption,"path" to file,"restricted" to contacts)){caption="";file="";refresh()}
         }
     }
-    state.rows().forEach{r->key(r.s("id")){Sheet{
+    var viewing by remember{mutableStateOf(vm.id)}
+    val rows=state.rows()
+    if(viewing.isNotBlank())TextButton({viewing=""}){Text("Все истории")}
+    rows.filter{viewing==""||it.s("id")==viewing}.forEach{r->key(r.s("id")){Sheet{
         Text("@"+r.s("username")+"  ·  "+stamp(r.s("created_at")))
+        var opened by remember{mutableStateOf(r.b("mine")||vm.id==r.s("id"))}
+        if(opened){
+        LaunchedEffect(Unit){if(!r.b("mine"))runCatching{vm.net.plus("view",obj("id" to r.s("id")))}}
         if(r.s("mime")=="video/mp4")CircleClip(vm,r.s("path"))
         else if(r.s("path")!="")Photo(vm,r.s("path"),Modifier.fillMaxWidth().height(280.dp))
         AnimatedBody(r.s("body"))
+        }
         if(r.b("mine")){
+            var viewers by remember{mutableStateOf(false)}
+            TextButton({viewers=!viewers}){Text("Кто смотрел")}
+            if(viewers)Note(showcaseData(vm,"views",r.s("id")).rows().joinToString{ "@"+it.s("username") }.ifEmpty{"Нет данных"})
             Note((if(r.b("archived"))"Архив · " else "")+"Просмотры "+r.s("views")+" · ❤️ "+r.s("likes"))
             TextButton({vm.extra("pinStory",obj("id" to r.s("id"))){refresh()}}){Text(if(r.b("pinned"))"Открепить" else "Закрепить после 24 часов")}
             TextButton({vm.extra("removeStory",obj("id" to r.s("id"))){refresh()}}){Text("Удалить")}
         }else{
-            LaunchedEffect(Unit){runCatching{vm.net.plus("view",obj("id" to r.s("id")))}}
+            if(!opened)TextButton({opened=true}){Text("Открыть историю")}
             Row{
                 TextButton({vm.extra("like",obj("id" to r.s("id"))){refresh()}}){Text("❤️ "+r.s("likes"))}
                 TextButton({vm.create("dm",obj("user" to r.s("username")))}){Text("Написать")}
@@ -240,8 +175,6 @@ fun StoryList(vm:Model,state:Obj,refresh:()->Unit){
 }
 @Composable
 fun Announcement(vm:Model){
-    val login=vm.home.s("new_login")
-    if(login.isNotEmpty())Tile("Новый вход · "+stamp(login),"Проверить устройства"){vm.go("Сессии")}
     val a=plusData(vm,"news").s("body")
     if(a.isNotBlank())Sheet{Note("Blagogram · объявление");Text(a)}
 }

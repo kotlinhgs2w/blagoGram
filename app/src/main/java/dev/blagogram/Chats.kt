@@ -74,9 +74,10 @@ fun Chats(vm: Model) {
             }
             if (search.isEmpty() && filter == "Все" && !vm.frozen) item {
                 Announcement(vm)
+                StoryStrip(vm)
                 LazyRow(contentPadding = PaddingValues(horizontal = 8.dp,vertical = 6.dp)) {
                     item {
-                        RecentFace(vm,vm.me,"Профиль") { vm.go("Я",root = true) }
+                        RecentFace(vm,vm.me,"Истории") { vm.go("Истории") }
                     }
                     items(recent,key = { it.s("id") }) { c ->
                         RecentFace(vm,c,c.s("title")) { vm.go("room",c) }
@@ -162,6 +163,10 @@ fun Room(vm: Model) {
     var reply by remember { mutableStateOf<Obj?>(null) }
     var edit by remember { mutableStateOf<Obj?>(null) }
     var menu by remember { mutableStateOf(false) }
+    var stickers by remember{mutableStateOf(false)}
+    val video=rememberLauncherForActivityResult(StartActivityForResult()){res->if(res.resultCode==android.app.Activity.RESULT_OK)res.data?.data?.let{vm.upload(chat,it)}}
+    fun capture(){runCatching{video.launch(android.content.Intent(android.provider.MediaStore.ACTION_VIDEO_CAPTURE).putExtra(android.provider.MediaStore.EXTRA_DURATION_LIMIT,30).putExtra(android.provider.MediaStore.EXTRA_SIZE_LIMIT,15000000L).putExtra(android.provider.MediaStore.EXTRA_VIDEO_QUALITY,0))}.onFailure{vm.error="Камера недоступна"}}
+    val permit=rememberLauncherForActivityResult(RequestPermission()){if(it)capture() else vm.error="Нет доступа к камере"}
     var timers by remember { mutableStateOf(false) }
     var searching by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<Obj?>(null) }
@@ -231,7 +236,7 @@ fun Room(vm: Model) {
         if (vm.room.s("pins") != "")
             Text("◆ " + vm.room.s("pins"), Modifier.padding(10.dp), maxLines = 2)
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            if (vm.wallpaper != "") Backdrop(vm.wallpaper, vm.motif, true)
+            if (vm.wallpaper != "") { Backdrop(vm.wallpaper, vm.motif, true);if(vm.net.prefs.getBoolean("drift",false))Drift() }
             LazyColumn(
                 Modifier.fillMaxSize(),
                 state = list,
@@ -262,7 +267,7 @@ fun Room(vm: Model) {
                         if (mine) MaterialTheme.colorScheme.primaryContainer
                         else MaterialTheme.colorScheme.surface
                     Row(
-                        Modifier.fillMaxWidth(),
+                        Modifier.fillMaxWidth().animateItem(),
                         horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start,
                     ) {
                         Column(
@@ -404,9 +409,12 @@ fun Room(vm: Model) {
         }
     }
     if (vm.frozen) return
+    if(stickers) Stickers(vm,chat){stickers=false}
     if(timers) TimerSheet(vm,chat,draft,{timers=false},{clear();timers=false})
     if (menu)
         DialogBox(c.s("title"), { menu = false }) {
+            if(write) Action("Видеокружок"){menu=false;permit.launch(Manifest.permission.CAMERA)}
+            if(write) Action("Стикеры"){menu=false;stickers=true}
             if(write) Action("Отложенные сообщения"){menu=false;timers=true}
             if (owner && c.s("kind") != "dm") {
                 var user by remember { mutableStateOf("") }
@@ -436,7 +444,6 @@ fun Room(vm: Model) {
                     selected = null
                 }
                 MenuLine("В избранное") { vm.extra("save",obj("id" to m.s("id"))); selected=null }
-                if(m.s("sender")==vm.uid)MenuLine("Удалить через 24 часа"){vm.extra("expire",obj("id" to m.s("id"),"minutes" to 1440));selected=null}
                 if (write) MenuLine("Ответить") { reply = m; edit = null; selected = null }
                 CopyOptions(vm,m) { selected = null }
                 MenuLine("Переслать") { forward = m; selected = null }

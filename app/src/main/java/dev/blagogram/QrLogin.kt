@@ -39,9 +39,8 @@ internal fun parsePair(text: String, now: Long): PairCode? {
     return PairCode(deadline,match.groupValues[2])
 }
 
-private fun drawCode(code: PairCode): ImageBitmap = renderQR(code.payload())
-internal fun renderQR(value:String): ImageBitmap {
-    val grid = QRCodeWriter().encode(value, BarcodeFormat.QR_CODE, 600, 600)
+private fun drawCode(code: PairCode): ImageBitmap {
+    val grid = QRCodeWriter().encode(code.payload(), BarcodeFormat.QR_CODE, 600, 600)
     val pixels = IntArray(600*600) {
         val x=it%600
         val y=it/600

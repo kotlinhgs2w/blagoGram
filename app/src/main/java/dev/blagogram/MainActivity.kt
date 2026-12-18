@@ -44,7 +44,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         vm.enabled = false
-        if(vm.net.prefs.getBoolean("lock",false)) vm.locked=true
         vm.net.close()
         super.onStop()
     }
@@ -270,26 +269,26 @@ fun Banner(title: String, sub: String) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun App(vm: Model) {
-    val dark = vm.theme in listOf(2,4,6) || (vm.theme == 0 && isSystemInDarkTheme())
+    val dark = vm.theme == 2 || (vm.theme == 0 && isSystemInDarkTheme())
     val custom = vm.theme == 3 && vm.me.b("premium")
     val palette =
         if (dark)
             darkColorScheme(
                 primary = Color(0xFF60BEFF),
-                background = when(vm.theme){4->Color.Black;6->Color(0xFF100D28);else->Color(0xFF10161E)},
-                surface = when(vm.theme){4->Color(0xFF101010);6->Color(0xFF211D40);else->Color(0xFF1B2531)},
+                background = Color(0xFF10161E),
+                surface = Color(0xFF1B2531),
             )
         else
             lightColorScheme(
-                primary = if (custom) Color(0xFF12745F) else when(vm.theme){5->Color(0xFF037EA0);7->Color(0xFF8056B9);else->violet},
-                background = if (custom) Color(0xFFEBFCF4) else when(vm.theme){5->Color(0xFFE0F5FF);7->Color(0xFFF4EDFF);else->Color(0xFFF1F2F6)},
+                primary = if (custom) Color(0xFF12745F) else violet,
+                background = if (custom) Color(0xFFEBFCF4) else Color(0xFFF1F2F6),
                 surface = Color.White,
             )
     MaterialTheme(colorScheme = palette) {
         Surface(Modifier.fillMaxSize(), color = palette.background) {
             Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing).imePadding()) {
                 if (vm.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-                if (vm.locked) Unlock(vm) else if (!vm.authenticated) Auth(vm)
+                if (!vm.authenticated) Auth(vm)
                 else {
                     val root = vm.page in mainTabs && vm.stack.isEmpty()
                     BackHandler(!root || vm.page != "Чаты") { vm.back() }
@@ -333,7 +332,6 @@ fun App(vm: Model) {
                     GlassFrame(vm, dock) {
                         key(vm.page, vm.id, vm.frozen) {
                             when (vm.page) {
-                                in extraPages -> Extras(vm)
                                 "Отправить подарок" -> GiftRecipients(vm)
                                 "Купить подарок" -> GiftPicker(vm)
                                 "Управление" -> OwnerPanel(vm)
@@ -344,6 +342,7 @@ fun App(vm: Model) {
                                 "Профиль",
                                 "Я" -> Profile(vm)
                                 "Настройки" -> Preferences(vm)
+                                in extraPages -> Extras(vm)
                                 "Аккаунт",
                                 "Оформление",
                                 "Сессии" -> Settings(vm)

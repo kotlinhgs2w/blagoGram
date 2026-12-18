@@ -54,6 +54,11 @@ fun GiftPicker(vm: Model) {
     var purchase by remember { mutableStateOf<StandardGift?>(null) }
     var transfer by remember { mutableStateOf<Obj?>(null) }
     var receipt by remember { mutableStateOf("") }
+    var delivered by remember { mutableStateOf<Obj?>(null) }
+    delivered?.let{ g-> DialogBox(receipt,{delivered=null}){
+        Reveal(g)
+        Action("Готово"){delivered=null}
+    }}
     val owned = vm.other.rows().filter {
         it.s("uid")==vm.uid && it.b("tradable") && it.s("listing").isEmpty() && it.s("kind")=="gift"
     }
@@ -110,6 +115,7 @@ fun GiftPicker(vm: Model) {
                 vm.runAction {
                     vm.net.buyGift(gift,target.s("id"),token)
                     purchase=null
+                    delivered=obj("art" to gift.key)
                     receipt=if(self) "Подарок в вашей коллекции" else "Подарок отправлен @$recipient"
                     vm.refresh()
                 }
@@ -125,6 +131,7 @@ fun GiftPicker(vm: Model) {
             Action("Подарить @$recipient",!vm.busy && !self) {
                 vm.doOp("gift",obj("item" to gift.s("id"),"user" to recipient,"nonce" to token)) {
                     transfer=null
+                    delivered=gift
                     receipt="Подарок отправлен @$recipient"
                 }
             }

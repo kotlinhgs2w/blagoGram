@@ -79,7 +79,7 @@ fun Preferences(vm: Model) {
         }
         GroupCard {
             Shortcut(Icons.Default.AccountCircle,violet,"Аккаунт","Фото, имя, статус и приватность") { vm.go("Аккаунт") }
-            Shortcut(Icons.Default.Person,Color(0xFF8770DA),"Мой профиль","День рождения, канал и музыка") { vm.go("Мой профиль") }
+            Shortcut(Icons.Default.Person,Color(0xFF8770DA),"Мой профиль","Фото, видеоаватар, цвет имени и канал") { vm.go("Мой профиль") }
             Shortcut(Icons.Default.Settings,Color(0xFFF39A18),"Оформление","Liquid Glass, темы и обои") { vm.go("Оформление") }
         }
         GroupCard {
@@ -87,7 +87,6 @@ fun Preferences(vm: Model) {
             Shortcut(Icons.Default.Star,Color(0xFF3397ED),"Избранное","Заметки и сохранённые сообщения") { vm.go("Избранное") }
         }
         GroupCard {
-            Shortcut(Icons.Default.Lock,Color(0xFF31B258),"Защита","Блокировка приложения и чёрный список") { vm.go("Защита") }
             Shortcut(Icons.Default.Check,Color(0xFF26A6C6),"Активные сессии","Устройства и управление входом") { vm.go("Сессии") }
         }
         GroupCard {
@@ -98,7 +97,7 @@ fun Preferences(vm: Model) {
         GroupCard {
             Shortcut(Icons.Default.Star,Color(0xFF09A99F),"Кошелёк",vm.home.s("balance")+" Blago") { vm.go("Blago") }
             Shortcut(presentIcon,Color(0xFF38B76C),"Промокоды","Активировать код на Blago") { vm.go("Промокоды") }
-            Shortcut(Icons.Default.Favorite,Color(0xFFE5547B),"Premium","Подписка для себя или в подарок") { vm.go("Premium") }
+            Shortcut(Icons.Default.Favorite,Color(0xFFE5547B),"Premium","Возможности Premium") { vm.go("Premium") }
         }
         OwnerBinding(vm)
         TextButton({ vm.logout() }) { Text("Выйти из аккаунта", color = MaterialTheme.colorScheme.error) }

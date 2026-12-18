@@ -56,7 +56,6 @@ fun Economy(vm: Model) {
         "Premium" ->
             Scroll {
                 Banner("Premium ✦", "BLAGOGRAM")
-                PremiumPlans(vm)
                 Sheet {
                     Title("Ещё больше вашего стиля")
                     Text(
@@ -131,7 +130,7 @@ fun Market(vm: Model) {
     var filter by remember { mutableStateOf("") }
     var ceiling by remember { mutableStateOf("") }
     val data =
-        vm.other.rows().filter { i -> listOf("art","title","rarity","backdrop").any { pretty(i.s(it)).contains(filter,true) } && i.optLong("price") <= (ceiling.toLongOrNull()?:Long.MAX_VALUE) }.filter {
+        vm.other.rows().filter { i -> listOf("art","title","rarity","backdrop","pattern").any { pretty(i.s(it)).contains(filter,true) } && i.optLong("price") <= (ceiling.toLongOrNull()?:Long.MAX_VALUE) }.filter {
             when (category) {
                 "Все" -> true
                 "Редкие" -> it.s("rarity") !in listOf("Common", "Uncommon")
@@ -156,7 +155,7 @@ fun Market(vm: Model) {
             Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 if (vm.page == "Маркет") {
                     Tile(vm.home.s("balance") + " Blago", "Мой кошелёк", "→") { vm.go("Blago") }
-                    Input("Модель, редкость или фон",filter){filter=it}
+                    Input("Модель, редкость, фон или узор",filter){filter=it}
                     Input("Цена до",ceiling){ceiling=it.filter(Char::isDigit)}
                     Tile("Обмены и рейтинг"){vm.go("Обмены")}
                     Tile("Моя коллекция", "Выставить предмет на продажу") {
@@ -230,10 +229,10 @@ fun ItemDialog(vm: Model, i: Obj, close: () -> Unit) {
         }
     }
     DialogBox(itemName(i), close) {
-        Art(i, true)
+        Reveal(i)
         Text(i.s("description"))
         if(mine && !listed && i.s("art") in regularGifts) Upgrade(vm,i,close)
-        if(mine && i.b("displayed") && i.s("kind")=="gift")Action("Закрепить в шапке профиля"){vm.extra("feature",obj("id" to i.s("id"))){close()}}
+        if(i.s("kind")=="gift") GiftStats(vm,i,mine,close)
         if(!mine && !listed && i.s("kind")=="gift" && i.s("art") !in regularGifts) Action("Предложить обмен"){close();vm.go("Обмены",i)}
         if (i.s("art") in regularGifts) Note("Можно показать в профиле. Продажа и повторная отправка недоступны.")
         else {
