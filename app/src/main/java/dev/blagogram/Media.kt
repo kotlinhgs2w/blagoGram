@@ -152,10 +152,10 @@ fun CopyOptions(vm: Model,m: Obj,close: () -> Unit) {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun ChatImage(vm: Model,m: Obj,menu: () -> Unit) {
+fun ChatImage(vm: Model,m: Obj,compact:Boolean=false,menu: () -> Unit) {
     var full by remember { mutableStateOf(false) }
     val path = m.s("path")
-    Box(Modifier.size(215.dp).combinedClickable(onClick = { full = true },onLongClick = menu),
+    Box(Modifier.size(if(compact)106.dp else 215.dp).combinedClickable(onClick = { full = true },onLongClick = menu),
         contentAlignment = Alignment.Center) {
         Text("Открыть фото")
         Photo(vm,path,Modifier.fillMaxSize(),false)
@@ -183,6 +183,7 @@ fun ChatImage(vm: Model,m: Obj,menu: () -> Unit) {
 fun AudioBubble(vm: Model,m: Obj) {
     val path = m.s("path")
     val player = remember(path) { MediaPlayer() }
+    var wave by remember(path){mutableStateOf<FloatArray?>(null)}
     var ready by remember(path) { mutableStateOf(false) }
     var failed by remember(path) { mutableStateOf(false) }
     var playing by remember(path) { mutableStateOf(false) }
@@ -197,6 +198,7 @@ fun AudioBubble(vm: Model,m: Obj) {
             player.setOnErrorListener { _,_,_ -> failed = true; playing = false; true }
             player.setDataSource(file.path)
             player.prepareAsync()
+            if(m.s("mime")=="audio/mp4") wave=runCatching{audioPeaks(file.path)}.getOrNull()
         } catch (e: CancellationException) { throw e } catch (_: Exception) { failed = true }
     }
     LaunchedEffect(playing,vm.enabled) {
@@ -213,6 +215,17 @@ fun AudioBubble(vm: Model,m: Obj) {
         }
         Column(Modifier.weight(1f)) {
             if (ready) {
+                wave?.let{heights->
+                    val ink=MaterialTheme.colorScheme.primary
+                    Canvas(Modifier.fillMaxWidth().height(22.dp)){
+                        val dx=size.width/heights.size
+                        heights.forEachIndexed{i,h->
+                            val x=(i+.5f)*dx
+                            val y=maxOf(1f,center.y*h)
+                            drawLine(ink.copy(if(i<position/duration*heights.size)1f else .38f),Offset(x,center.y-y),Offset(x,center.y+y),dx*.6f,StrokeCap.Round)
+                        }
+                    }
+                }
                 Slider(position.coerceIn(0f,duration.toFloat()),{ player.seekTo(it.toInt());position = it },
                     Modifier.height(32.dp),valueRange = 0f..duration.toFloat())
                 val seconds = (if (position > 0) position.toInt() else duration) / 1000
@@ -234,4 +247,50 @@ fun PhotoGlyph(label: String) {
             lineTo(size.width*.83f,size.height*.98f)
         },ink,style=Stroke(1.7.dp.toPx()))
     }
+}
+
+// Sample decoded PCM peaks rather than drawing a random pattern.
+private suspend fun audioPeaks(path:String):FloatArray = withContext(Dispatchers.IO){
+    val extractor=android.media.MediaExtractor()
+    try {
+        extractor.setDataSource(path)
+        val track=(0 until extractor.trackCount).first{extractor.getTrackFormat(it).getString("mime")?.startsWith("audio/")==true}
+        extractor.selectTrack(track)
+        val fmt=extractor.getTrackFormat(track)
+        val duration=fmt.getLong(android.media.MediaFormat.KEY_DURATION)
+        require(duration in 1..300000000L)
+        val decoder=android.media.MediaCodec.createDecoderByType(requireNotNull(fmt.getString("mime")))
+        val bins=FloatArray(42)
+        try{
+            decoder.configure(fmt,null,null,0)
+            decoder.start()
+            var end=false
+            val info=android.media.MediaCodec.BufferInfo()
+            val eos=android.media.MediaCodec.BUFFER_FLAG_END_OF_STREAM
+            val until=android.os.SystemClock.elapsedRealtime()+5000L
+            while(android.os.SystemClock.elapsedRealtime()<until){
+                ensureActive()
+                if(!end){
+                    val k=decoder.dequeueInputBuffer(5000L)
+                    if(k>=0){
+                        val n=extractor.readSampleData(requireNotNull(decoder.getInputBuffer(k)),0)
+                        end=n<0
+                        decoder.queueInputBuffer(k,0,n.coerceAtLeast(0),extractor.sampleTime.coerceAtLeast(0),if(end)eos else 0)
+                        if(!end)extractor.advance()
+                    }
+                }
+                val k=decoder.dequeueOutputBuffer(info,5000L)
+                if(k>=0){
+                    val pos=(info.presentationTimeUs*bins.size/duration).toInt().coerceIn(bins.indices)
+                    val b=decoder.getOutputBuffer(k)?.order(java.nio.ByteOrder.nativeOrder())?.asShortBuffer()
+                    if(b!=null)while(b.hasRemaining())bins[pos]=maxOf(bins[pos],kotlin.math.abs(b.get().toFloat()))
+                    decoder.releaseOutputBuffer(k,false)
+                    if((info.flags and eos)!=0)break
+                }
+            }
+        }finally{decoder.release()}
+        val max=bins.max().coerceAtLeast(1f)
+        for(i in bins.indices)bins[i]=kotlin.math.sqrt(bins[i]/max)
+        bins
+    } finally { extractor.release() }
 }

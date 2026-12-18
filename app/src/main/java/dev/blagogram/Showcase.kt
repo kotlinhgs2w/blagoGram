@@ -214,3 +214,72 @@ fun GiftStats(vm:Model,i:Obj,mine:Boolean,close:()->Unit){
         },"Поделиться подарком"))
     }){Text("Поделиться подарком")}
 }
+
+@Composable
+fun PriceOffers(vm:Model){
+    var version by remember{mutableIntStateOf(0)}
+    val data=key(version){showcaseData(vm,"bids",vm.uid)}
+    Scroll{
+        Sheet{
+            Title("Предложения цены")
+            Note("Предложения действуют сутки. Продавец одобряет цену, затем покупатель подтверждает оплату. Лот остаётся в продаже до оплаты.")
+            if(data.b("error"))Note("Не удалось загрузить предложения")
+            else if(data.rows().isEmpty())Note("Пока нет предложений")
+            TextButton({version++}){Text("Обновить")}
+        }
+        data.rows().forEach{r->key(r.s("id")){
+            fun process(op:String){vm.runAction{
+                vm.net.showcase(op,obj("id" to r.s("id"),"amount" to r.s("amount")));version++;vm.refresh()
+            }}
+            Sheet{
+                Title(r.s("title")+" #"+r.s("edition"))
+                Text("@"+r.s("username")+" · "+r.s("amount")+" Blago")
+                Note("До "+stamp(r.s("expires")))
+                when{
+                    r.b("mine")&&r.b("approved")->Action("Купить за "+r.s("amount")+" Blago",!vm.busy){process("checkout")}
+                    !r.b("mine")&&!r.b("approved")->Action("Одобрить цену · комиссия 5%",!vm.busy){process("agree")}
+                    else->Note(if(r.b("mine"))"На рассмотрении" else "Ожидает оплаты")
+                }
+                TextButton({process("withdraw")}){Text("Отменить предложение")}
+            }
+        }}
+    }
+}
+
+@Composable
+fun Editions(vm:Model){
+    var rev by remember{mutableIntStateOf(0)}
+    val state=key(rev){showcaseData(vm,"online",vm.uid)}
+    var show by remember{mutableStateOf(false)}
+    if(state.s("count").isNotBlank())Text("Активны в новой бете за минуту · "+state.s("count"))
+    TextButton({show=true}){Text("Лимитированные серии")}
+    if(!show)return
+    var search by remember{mutableStateOf("")}
+    var model by remember{mutableStateOf("")}
+    var count by remember{mutableStateOf("")}
+    DialogBox("Лимитированные серии",{show=false}){
+        Input("Поиск модели",search){search=it;model=""}
+        if(model.isBlank()){
+            state.rows().forEach{r->Tile(designs[r.s("model")]?:r.s("model"),r.s("issued")+" / "+r.s("total")){model=r.s("model")}}
+            if(search.isNotBlank())designs.filterValues{it.contains(search,true)}.entries.take(8).forEach{(k,v)->Tile(v){model=k}}
+        }else{
+            Art(obj("art" to model))
+            Text(designs[model]?:model)
+            val item=state.rows().find{it.s("model")==model}
+            if(item==null){
+                Input("Размер серии до 5000",count){count=it.filter(Char::isDigit).take(4)}
+                Note("Лимит фиксируется для этой серии. Обычные подарки той же модели не учитываются.")
+                Action("Создать серию",!vm.busy && (count.toIntOrNull()?:0) in 1..5000){vm.runAction{
+                    vm.net.showcase("limit",obj("model" to model,"total" to count));rev++
+                }}
+            }else{
+                Text("Выпущено "+item.s("issued")+" / "+item.s("total"))
+                val token=remember(item.s("issued")){nonce()}
+                Action("Выпустить в мою коллекцию",!vm.busy && item.optInt("issued")<item.optInt("total")){vm.runAction{
+                    vm.net.showcase("release",obj("model" to model,"nonce" to token));rev++
+                }}
+            }
+            TextButton({model=""}){Text("К списку")}
+        }
+    }
+}

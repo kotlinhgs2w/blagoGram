@@ -20,7 +20,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.*
 import androidx.compose.ui.viewinterop.AndroidView
 
-val extraPages=listOf("Истории","Избранное","Мой профиль","Обмены","Промокоды","Управление сервисом")
+val extraPages=listOf("Предложения цены","Истории","Избранное","Мой профиль","Обмены","Промокоды","Управление сервисом")
 
 fun Model.extra(op:String,p:Obj=Obj(),done:(Obj)->Unit={})=runAction {
     val r=net.plus(op,p.put("nonce",nonce()))
@@ -77,6 +77,7 @@ fun Upgrade(vm:Model,item:Obj,close:()->Unit){
 }
 @Composable
 fun Extras(vm:Model){
+    if(vm.page=="Предложения цены"){PriceOffers(vm);return}
     if(vm.page=="Мой профиль"){ ShowcaseEditor(vm);return }
     if(vm.page=="Управление сервисом" && (!vm.me.b("owner") || vm.frozen)) return
     var reload by remember{mutableIntStateOf(0)}
@@ -205,6 +206,7 @@ private fun OwnerTools(vm: Model, state: Obj, refresh: () -> Unit) {
     Sheet {
         Text("Аккаунты · " + state.s("users"))
         Text("Сообщения · " + state.s("messages"))
+        Editions(vm)
     }
     GroupCard {
         Shortcut(Icons.Default.Star, Color(0xFF0BA990), "Бонус за регистрацию",

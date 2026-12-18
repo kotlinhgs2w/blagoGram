@@ -10,11 +10,11 @@ android {
     namespace = "dev.blagogram"
     compileSdk = 35
     defaultConfig {
-        applicationId = "dev.blagogram.preview"
+        applicationId = "dev.blagogram.beta"
         minSdk = 26
         targetSdk = 35
         versionCode = 19
-        versionName = "0.3.0-beta6-plus"
+        versionName = "0.3.0-beta7"
         for (k in
             listOf(
                 "SUPABASE_URL",

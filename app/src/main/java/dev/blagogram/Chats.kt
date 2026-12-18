@@ -152,6 +152,13 @@ fun Chats(vm: Model) {
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun Room(vm: Model) {
+    var recording by remember{mutableStateOf("")}
+    LaunchedEffect(vm.id,vm.enabled){
+        while(vm.enabled && !vm.frozen){
+            recording=runCatching{vm.net.showcase("listening",obj("id" to vm.id)).s("username")}.getOrDefault("")
+            kotlinx.coroutines.delay(4300)
+        }
+    }
     val c = vm.home.rows("chats").firstOrNull { it.s("id") == vm.id } ?: vm.target
     val owner = c.s("creator") == vm.uid
     val write = !vm.frozen && (c.s("kind") != "channel" || owner)
@@ -172,6 +179,17 @@ fun Room(vm: Model) {
     var deleting by remember { mutableStateOf<Obj?>(null) }
     var forward by remember { mutableStateOf<Obj?>(null) }
     val messages = vm.room.rows("messages")
+    val grouped=remember(messages){
+        val result=mutableListOf<MutableList<Obj>>()
+        for(m in messages){
+            val last=result.lastOrNull()
+            val f=m.s("filename")
+            if(last!=null && last.size<10 && f.startsWith("Album-") && m.s("mime").startsWith("image/") &&
+                last.first().s("mime").startsWith("image/") && last.first().s("filename")==f && last.first().s("sender")==m.s("sender") && m.s("body").isBlank()) last.add(m)
+            else result.add(mutableListOf(m))
+        }
+        result
+    }
     val list = rememberLazyListState()
     fun clear() {
         draft = ""
@@ -187,15 +205,16 @@ fun Room(vm: Model) {
         if (uris.isNotEmpty()) {
             val replyId = reply?.s("id")
             vm.runAction {
+                val filename=if(uris.size>1)"Album-"+nonce()+".jpg" else "Фото.jpg"
                 for(uri in uris.take(10)){
                 val path = vm.net.uploadPhoto(preparePhoto(vm.net.app.contentResolver,uri,false))
-                vm.enqueue(obj("chat" to chat,"path" to path,"file" to "Фото.jpg","reply" to replyId)) }
+                vm.enqueue(obj("chat" to chat,"path" to path,"file" to filename,"reply" to replyId)) }
                 reply = null
             }
         }
     }
     LaunchedEffect(messages.lastOrNull()?.s("id")) {
-        if (messages.isNotEmpty()) list.scrollToItem(messages.size)
+        if (messages.isNotEmpty()) list.scrollToItem(grouped.size)
     }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -214,7 +233,7 @@ fun Room(vm: Model) {
                     AccountLabel(c, c.s("title"), weight = FontWeight.Bold)
                     val typing = vm.room.s("typing")
                     Note(
-                        if (typing != "") "$typing печатает…"
+                        if(recording!="")"@$recording записывает голосовое…" else if (typing != "") "$typing печатает…"
                         else
                             when (c.s("kind")) {
                                 "dm" -> "@" + c.s("peer")
@@ -261,7 +280,8 @@ fun Room(vm: Model) {
                             Text("К последним")
                         }
                 }
-                items(messages, { it.s("id") }) { m ->
+                items(grouped, { it.first().s("id") }) { album ->
+                    val m=album.first()
                     val mine = m.s("sender") == vm.uid
                     val color =
                         if (mine) MaterialTheme.colorScheme.primaryContainer
@@ -306,6 +326,9 @@ fun Room(vm: Model) {
                             if (m.s("reply") != "")
                                 Note("↳ " + m.s("quote").ifEmpty { "Сообщение" })
                             when {
+                                album.size>1 -> Column{album.chunked(2).forEach{pair->Row{pair.forEach{photo->
+                                    key(photo.s("id")){ ChatImage(vm,photo,true){if(!vm.frozen)selected=photo} }
+                                }}}}
                                 m.s("mime")=="video/mp4" -> CircleClip(vm,m.s("path"))
                                 m.s("mime").startsWith("image/") -> ChatImage(vm,m) { if (!vm.frozen) selected = m }
                                 m.s("mime").startsWith("audio/") -> AudioBubble(vm,m)
@@ -499,6 +522,12 @@ fun Recorder(vm: Model, chat: String) {
     var recorder by remember { mutableStateOf<MediaRecorder?>(null) }
     val file = remember { File(vm.net.app.cacheDir, nonce() + ".m4a") }
     var handsFree by remember { mutableStateOf(false) }
+    LaunchedEffect(recorder){
+        while(recorder!=null){
+            runCatching{vm.net.showcase("record",obj("id" to chat))}
+            kotlinx.coroutines.delay(4500)
+        }
+    }
     fun beginRecording() {
         if (recorder!=null) return
         try {

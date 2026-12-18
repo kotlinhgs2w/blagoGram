@@ -59,6 +59,7 @@ class Model(app: Application) : AndroidViewModel(app) {
                 if (authenticated && enabled) {
                     if (System.currentTimeMillis() >= nextBeat) {
                         net.listen { refresh() }
+                        if(!frozen)viewModelScope.launch{runCatching{net.showcase("pulse")}}
                         nextBeat = System.currentTimeMillis() + 22000
                     }
                     sync()
@@ -193,6 +194,7 @@ class Model(app: Application) : AndroidViewModel(app) {
         authenticated = true
         go("Чаты", root = true)
         net.listen { refresh() }
+                        if(!frozen)viewModelScope.launch{runCatching{net.showcase("pulse")}}
     }
 
     fun localLogout() {

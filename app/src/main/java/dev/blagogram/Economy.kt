@@ -158,6 +158,7 @@ fun Market(vm: Model) {
                     Input("Модель, редкость, фон или узор",filter){filter=it}
                     Input("Цена до",ceiling){ceiling=it.filter(Char::isDigit)}
                     Tile("Обмены и рейтинг"){vm.go("Обмены")}
+                    Tile("Предложения цены","Входящие и отправленные"){vm.go("Предложения цены")}
                     Tile("Моя коллекция", "Выставить предмет на продажу") {
                         vm.go("Коллекция", vm.me)
                     }
@@ -194,7 +195,7 @@ fun Market(vm: Model) {
             var opened by remember { mutableStateOf(false) }
             AnimatedVisibility(opened, enter = fadeIn() + scaleIn()) {
                 Column {
-                    Art(g, true)
+                    Reveal(g)
                     Title(itemName(g))
                 }
             }
@@ -231,6 +232,13 @@ fun ItemDialog(vm: Model, i: Obj, close: () -> Unit) {
     DialogBox(itemName(i), close) {
         Reveal(i)
         Text(i.s("description"))
+        if(!mine && listed){
+            var offer by remember{mutableStateOf("")}
+            Input("Предложить свою цену",offer){offer=it.filter(Char::isDigit).take(10)}
+            Action("Отправить предложение",!vm.busy && (offer.toLongOrNull()?:0L) in 1L until i.optLong("price")){vm.runAction{
+                vm.net.showcase("bid",obj("id" to i.s("listing"),"amount" to offer));close();vm.go("Предложения цены")
+            }}
+        }
         if(mine && !listed && i.s("art") in regularGifts) Upgrade(vm,i,close)
         if(i.s("kind")=="gift") GiftStats(vm,i,mine,close)
         if(!mine && !listed && i.s("kind")=="gift" && i.s("art") !in regularGifts) Action("Предложить обмен"){close();vm.go("Обмены",i)}
