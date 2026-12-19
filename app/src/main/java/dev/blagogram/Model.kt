@@ -286,7 +286,7 @@ class Model(app: Application) : AndroidViewModel(app) {
                 }
                 if (frozen) {
                     call = null
-                    other = Obj()
+                    if(page!="Избранное") other = Obj()
                     if (out.isNotEmpty()) saveQueue(emptyList())
                     stack = emptyList()
                     if (page != "room" && page != "Избранное") {

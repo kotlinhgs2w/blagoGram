@@ -50,12 +50,16 @@ private object ModelMotion {
         val file=File(ctx.cacheDir,cacheKey)
         if(file.isFile)parse(file.readBytes(),cacheKey)?.let{return@withContext it}
         val doc=row.s("document")
-        val names=listOf(row.s("path").substringBefore('/'),label.substringBefore(" · ")).distinct()
+        val collection=row.s("path").substringBefore('/')
+        val modelName=when(key){
+            "RideDeLorean" -> "DeLorean"
+            else -> label.substringAfter(" · ").replace("’","'")
+        }
         val urls=mutableListOf<HttpUrl>()
         if(doc.isNotBlank() && doc.all{it.isDigit()})urls+=HttpUrl.Builder().scheme("https").host("api.changes.tg")
             .addPathSegment("document").addPathSegment(doc+".tgs").build()
-        for(name in names)urls+=HttpUrl.Builder().scheme("https").host("cdn.changes.tg")
-            .addPathSegments("gifts/models").addPathSegment(name).addPathSegment(label.substringAfter(" · ")+".tgs").build()
+        urls+=HttpUrl.Builder().scheme("https").host("cdn.changes.tg")
+            .addPathSegments("gifts/models").addPathSegment(collection).addPathSegment(modelName+".tgs").build()
         for(url in urls){
             ensureActive()
             val bytes=runCatching {
@@ -80,8 +84,9 @@ private fun MotionArt(i:Obj){
     val ctx=LocalContext.current.applicationContext
     val image=imageLayer(key)
     var replay by remember(key){mutableIntStateOf(0)}
-    val motion by produceState<LottieComposition?>(null,key,replay){
-        if(value==null) value=runCatching{ModelMotion.get(ctx,key)}.getOrNull()
+    var motion by remember(key){mutableStateOf<LottieComposition?>(null)}
+    LaunchedEffect(key,replay){
+        if(motion==null) motion=try{ModelMotion.get(ctx,key)}catch(e:CancellationException){throw e}catch(e:Exception){null}
     }
     val start=remember(key){Animatable(0f)}
     LaunchedEffect(key,replay){start.snapTo(0f);start.animateTo(1f,tween(1250,easing=LinearEasing))}
@@ -176,7 +181,7 @@ fun ItemFrame(vm:Model,i:Obj,data:Obj,close:()->Unit,content:@Composable ColumnS
                     Property("Фон",pretty(i.s("backdrop")).ifBlank{"—"},rate("bg"))
                     HorizontalDivider(color=edge)
                     Property("Количество",when{
-                        data.has("limited")->data.s("limited")+" выпущено"
+                        data.s("limited").isNotBlank()->data.s("limited")+" выпущено"
                         data.has("minted")->data.s("minted")+" выпущено"
                         else->"—"
                     })
