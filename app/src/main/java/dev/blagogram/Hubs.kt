@@ -79,7 +79,7 @@ fun Preferences(vm: Model) {
         }
         GroupCard {
             Shortcut(Icons.Default.AccountCircle,violet,"Аккаунт","Фото, имя, статус и приватность") { vm.go("Аккаунт") }
-            Shortcut(Icons.Default.Person,Color(0xFF8770DA),"Мой профиль","Фото, видеоаватар, цвет имени и канал") { vm.go("Мой профиль") }
+            Shortcut(Icons.Default.Person,Color(0xFF8770DA),"Мой профиль","Фото, видеоаватар и канал") { vm.go("Мой профиль") }
             Shortcut(Icons.Default.Settings,Color(0xFFF39A18),"Оформление","Liquid Glass, темы и обои") { vm.go("Оформление") }
         }
         GroupCard {

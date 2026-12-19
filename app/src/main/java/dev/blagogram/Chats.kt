@@ -72,8 +72,8 @@ fun Chats(vm: Model) {
                     }
                 }
             }
+            if (search.isEmpty() && filter == "Все" && vm.home.s("news").isNotBlank()) item { Announcement(vm) }
             if (search.isEmpty() && filter == "Все" && !vm.frozen) item {
-                Announcement(vm)
                 StoryStrip(vm)
                 LazyRow(contentPadding = PaddingValues(horizontal = 8.dp,vertical = 6.dp)) {
                     item {
@@ -161,7 +161,7 @@ fun Room(vm: Model) {
     }
     val c = vm.home.rows("chats").firstOrNull { it.s("id") == vm.id } ?: vm.target
     val owner = c.s("creator") == vm.uid
-    val write = !vm.frozen && (c.s("kind") != "channel" || owner)
+    val write = !vm.frozen && !c.b("peer_frozen") && (c.s("kind") != "channel" || owner)
     val chat = vm.id
     val touch=androidx.compose.ui.platform.LocalHapticFeedback.current
     val key = "draft/" + vm.uid + "/" + chat
@@ -251,6 +251,7 @@ fun Room(vm: Model) {
             }
             if (!vm.frozen) IconButton({ menu = true }) { Icon(Icons.Default.MoreVert, "Действия") }
         }
+        if(c.b("peer_frozen"))Text("❄️  Аккаунт заморожен · чат доступен только для чтения",Modifier.padding(12.dp),color=MaterialTheme.colorScheme.primary)
         if (searching) Input("Поиск в переписке", vm.query) { vm.search(it) }
         if (vm.room.s("pins") != "")
             Text("◆ " + vm.room.s("pins"), Modifier.padding(10.dp), maxLines = 2)

@@ -51,7 +51,6 @@ fun showcaseData(vm:Model,op:String,id:String):Obj{
     return data
 }
 
-val tints=linkedMapOf("Стандарт" to Color.Unspecified,"Океан" to Color(0xFF2488DA),"Сирень" to Color(0xFF905DE2),"Мята" to Color(0xFF12A488),"Коралл" to Color(0xFFEF6076),"Янтарь" to Color(0xFFC78913))
 @Composable
 fun ShowcaseEditor(vm:Model){
     var version by remember { mutableIntStateOf(0) }
@@ -59,8 +58,6 @@ fun ShowcaseEditor(vm:Model){
     Scroll{
         if(data.b("error")){ Sheet{ Note("Профиль недоступен. Проверьте соединение и версию сервера.");Action("Повторить"){version++} };return@Scroll }
         if(data.length()==0){CircularProgressIndicator();return@Scroll}
-        var tint by remember{mutableStateOf(data.s("tint").ifBlank{"Стандарт"})}
-        var bg by remember{mutableStateOf(data.s("bg").ifBlank{"Океан"})}
         var channel by remember{mutableStateOf(data.s("channel"))}
         val media=rememberLauncherForActivityResult(OpenDocument()){uri->if(uri!=null)vm.runAction{
             val file=if(vm.net.app.contentResolver.getType(uri)?.startsWith("image/")==true)
@@ -69,26 +66,19 @@ fun ShowcaseEditor(vm:Model){
             vm.net.showcase("add",obj("path" to file));version++
         }}
         Sheet{
-            Box(Modifier.fillMaxWidth().clip(soft).background(Brush.linearGradient(listOf((tints[bg]?:violet).copy(.3f),Color.Transparent))).padding(18.dp),contentAlignment=Alignment.Center){
-                Text(vm.me.s("name"),color=tints[tint]?:Color.Unspecified,fontSize=23.sp)
-            }
-            Title("Цвет имени")
-            Chips(tints.keys.toList(),tint){tint=it}
-            Title("Градиент профиля")
-            Chips(tints.keys.drop(1),bg){bg=it}
             Title("Личный канал")
             val channels=vm.home.rows("chats").filter{it.s("creator")==vm.uid && it.s("kind")=="channel"}
             Tile("Не показывать",if(channel=="")"Выбрано" else ""){channel=""}
             channels.forEach{c->Tile(c.s("title"),if(channel==c.s("id"))"Выбрано" else ""){channel=c.s("id")}}
             if(channels.isEmpty())Note("Создайте канал через «+» на экране чатов.")
-            Action("Сохранить",!vm.busy){vm.runAction{
-                vm.net.showcase("save",obj("tint" to tint,"bg" to bg,"channel" to channel));vm.back()
+            BetaButton("Сохранить",!vm.busy){vm.runAction{
+                vm.net.showcase("save",obj("channel" to channel));vm.back()
             }}
         }
         Sheet{
             Title("Фото и видео профиля")
             Note("До 8 файлов. Последний станет первым в профиле. Медиа видны всем пользователям.")
-            Action("Добавить фото или MP4",!vm.busy && data.rows("photos").size<8){media.launch(arrayOf("image/*","video/mp4"))}
+            BetaButton("Добавить фото или MP4",!vm.busy && data.rows("photos").size<8){media.launch(arrayOf("image/*","video/mp4"))}
             data.rows("photos").forEach{r->key(r.s("id")){
                 Row(verticalAlignment=Alignment.CenterVertically){
                     MediaThumb(vm,r,108)
@@ -200,11 +190,11 @@ fun GiftStats(vm:Model,i:Obj,mine:Boolean,close:()->Unit){
     val data=showcaseData(vm,"gift",i.s("id"))
     if(data.s("model")!="")Note("Среди выпущенных подарков · модель "+data.s("model")+"% · фон "+data.s("bg")+"% · узор "+data.s("pattern")+"%")
     if(mine && i.b("displayed")){
-        Action(if(data.b("pinned"))"Открепить" else "Закрепить в профиле · до 3",!vm.busy){
-            vm.runAction{vm.net.showcase("pin",obj("id" to i.s("id")));close();vm.refresh()}
+        BetaButton(if(data.b("pinned"))"Открепить от аватарки" else "Закрепить у аватарки · до 3",!vm.busy && data.has("pinned")){
+            vm.runAction{vm.net.showcase("pin",obj("id" to i.s("id")));vm.decorVersion++;close();vm.refresh()}
         }
-        Action(if(data.b("status"))"Снять NFT-статус" else "Сделать NFT-статусом"){
-            vm.extra("feature",if(data.b("status"))Obj() else obj("id" to i.s("id"))){close()}
+        if(i.s("art") !in regularGifts || data.b("status")) BetaButton(if(data.b("status"))"Снять NFT-статус" else "Сделать NFT-статусом",data.has("status") && !vm.busy){
+            vm.extra("feature",if(data.b("status"))Obj() else obj("id" to i.s("id"))){vm.decorVersion++;close()}
         }
     }
     val ctx=LocalContext.current

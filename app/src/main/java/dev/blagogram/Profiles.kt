@@ -1,5 +1,4 @@
 package dev.blagogram
-import androidx.compose.ui.graphics.Brush
 
 import android.graphics.Bitmap
 import kotlinx.coroutines.*
@@ -95,10 +94,8 @@ fun Profile(vm: Model) {
     var report by remember { mutableStateOf(false) }
     var publishedOnly by remember { mutableStateOf(false) }
     var tab by remember{mutableStateOf("Подарки")}
-    val data=showcaseData(vm,"profile",p.s("id"))
-    val info=plusData(vm,"info",p.s("id"))
-    val tint=tints[data.s("tint")]?:MaterialTheme.colorScheme.onSurface
-    val shade=tints[data.s("bg")]?:Color(0xFF2488DA)
+    val data=key(vm.decorVersion){showcaseData(vm,"profile",p.s("id"))}
+    val info=key(vm.decorVersion){plusData(vm,"info",p.s("id"))}
     val grid = if(tab!="Подарки") emptyList() else if (publishedOnly) gifts.filter { it.b("displayed") } else gifts
 
     LazyVerticalGrid(
@@ -110,26 +107,14 @@ fun Profile(vm: Model) {
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Column(Modifier.fillMaxWidth().clip(soft).background(Brush.verticalGradient(listOf(shade.copy(.26f),Color.Transparent))).padding(vertical = 14.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Row(verticalAlignment=Alignment.CenterVertically){Portrait(vm,p,data);info.optJSONObject("star")?.let{star->Box(Modifier.size(38.dp)){Art(star,square=true)}}}
-                    AccountLabel(p, p.s("name") + if (p.b("premium")) " ✦" else "",
-                        color=tint,size = 23.sp, weight = FontWeight.Bold, lines = 2)
-                    AccountLabel(p, "@" + name, color = MaterialTheme.colorScheme.primary, weight = FontWeight.Normal)
-                    if (p.s("status").isNotBlank()) Note(p.s("status"))
-                }
+                ProfileHeader(vm,p,data,info){selected=it;details=true}
                 if(info.s("since")!="")Note("В Blagogram с "+info.s("since").split("-").reversed().joinToString("."))
                 if(data.s("title")!="")Tile("📣 "+data.s("title"),"Личный канал"){
                     val channel=vm.home.rows("chats").find{it.s("id")==data.s("channel")}
                     if(channel!=null)vm.go("room",channel) else vm.error="Вы не подписаны на этот канал"
                 }
-                val stars=data.rows("pins")
-                if(stars.isNotEmpty())Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){
-                    stars.forEach{star->Box(Modifier.size(82.dp).clickable{selected=star.s("id");details=true}){Art(star,square=true)}}
-                }
                 ProfileCard(vm,own,p)
-                if(own)Tile("Оформить профиль","Фото, видео, цвет имени и личный канал"){vm.go("Мой профиль")}
+                if(own)Tile("Оформить профиль","Фото, видео и личный канал"){vm.go("Мой профиль")}
                 if (own) Row(Modifier.fillMaxWidth(),horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     ProfileShortcut(Icons.Default.Edit,"Изменить") { vm.go("Аккаунт") }
                     ProfileShortcut(Icons.Default.Favorite,"Подарок") { vm.go("Отправить подарок") }
@@ -191,8 +176,8 @@ fun Profile(vm: Model) {
                             Text("Premium ✦")
                         }
                     }
-                } else {
-                    Action("Написать") { vm.create("dm", obj("user" to name)) }
+                } else if (!p.b("frozen")) {
+                    BetaButton("Написать") { vm.create("dm", obj("user" to name)) }
                     DialButtons(vm, p)
                     Tile(if (p.b("contact")) "Убрать из контактов" else "Добавить в контакты") {
                         vm.doOp("contact", id)

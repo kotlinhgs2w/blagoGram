@@ -69,10 +69,11 @@ fun PriceLine(rows:List<Obj>){
 @Composable
 fun Upgrade(vm:Model,item:Obj,close:()->Unit){
     var confirm by remember{mutableStateOf(false)}
-    if(!confirm) Action("Улучшить · 50 Blago"){confirm=true}
+    if(!confirm) BetaButton("Улучшить · 1 000 Blago"){confirm=true}
     else {
         Note("Подарок навсегда заменится случайной коллекционной моделью. Номер сохранится.")
-        Action("Подтвердить за 50 Blago",!vm.busy){vm.extra("upgrade",obj("id" to item.s("id"))){close()}}
+        if(vm.home.optLong("balance")<1000L)Note("Недостаточно Blago для улучшения")
+        BetaButton("Подтвердить за 1 000 Blago",!vm.busy && vm.home.optLong("balance")>=1000L){vm.extra("upgrade",obj("id" to item.s("id"),"price" to 1000)){vm.decorVersion++;close()}}
     }
 }
 @Composable
@@ -95,7 +96,9 @@ fun Extras(vm:Model){
         when(vm.page){
             "Промокоды"->Sheet{
                 Input("Промокод",value){value=it.trim()}
-                Action("Активировать",value.isNotEmpty()){submit("redeem",obj("code" to value))}
+                var receipt by remember{mutableStateOf("")}
+                BetaButton("Активировать",value.isNotBlank() && !vm.busy){vm.extra("redeem",obj("code" to value.trim())){receipt=it.s("note");value=""}}
+                if(receipt.isNotBlank())Text(receipt,color=MaterialTheme.colorScheme.primary)
             }
             "Избранное"->{
                 Sheet{Input("Заметка для себя",value){value=it};Action("Сохранить",value.isNotBlank()){submit("save",obj("body" to value));value=""}}
@@ -176,8 +179,10 @@ fun StoryList(vm:Model,state:Obj,refresh:()->Unit){
 }
 @Composable
 fun Announcement(vm:Model){
-    val a=plusData(vm,"news").s("body")
-    if(a.isNotBlank())Sheet{Note("Blagogram · объявление");Text(a)}
+    val a=vm.home.s("news")
+    if(a.isNotBlank())Box(Modifier.fillMaxWidth().padding(12.dp).clip(soft).background(MaterialTheme.colorScheme.primary.copy(.09f)).padding(15.dp)){
+        Column{Text("Объявление Blagogram",color=MaterialTheme.colorScheme.primary);Spacer(Modifier.height(4.dp));Text(a)}
+    }
 }
 @Composable
 fun TimerSheet(vm:Model,chat:String,draft:String,close:()->Unit,sent:()->Unit){
@@ -217,7 +222,21 @@ private fun OwnerTools(vm: Model, state: Obj, refresh: () -> Unit) {
     }
     GroupCard {
         Shortcut(Icons.Default.Lock, Color(0xFFE55754), "Временный бан", "Заблокировать или снять бан") { mode = "Бан" }
-        Shortcut(Icons.Default.Edit, Color(0xFF7956D9), "Объявление", "Для всех пользователей") { mode = "Объявление" }
+        Shortcut(Icons.Default.Edit, Color(0xFF7956D9), "Объявление", state.s("news").take(48).ifBlank{"Для всех пользователей"}) { mode = "Объявление" }
+    }
+    Sheet {
+        Title("Промокоды")
+        if(state.rows("coupons").isEmpty())Note("Промокодов пока нет")
+        val clipboard=androidx.compose.ui.platform.LocalClipboardManager.current
+        state.rows("coupons").forEach{c->
+            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
+                Column(Modifier.weight(1f)){
+                    Text(c.s("code"))
+                    Note(c.s("amount")+" Blago · "+if(c.b("used"))"Использован" else "Доступен")
+                }
+                if(!c.b("used")) TextButton({clipboard.setText(androidx.compose.ui.text.AnnotatedString(c.s("code")))}){Text("Копировать")}
+            }
+        }
     }
     Sheet {
         Title("Последние жалобы")
@@ -225,8 +244,8 @@ private fun OwnerTools(vm: Model, state: Obj, refresh: () -> Unit) {
         state.rows().forEach { Text("@"+it.s("username")+" · "+it.s("reason")) }
     }
     if (mode.isEmpty()) return
-    var value by remember(mode) { mutableStateOf("") }
-    var number by remember(mode) { mutableStateOf("") }
+    var value by remember(mode) { mutableStateOf(if(mode=="Объявление")state.s("news") else "") }
+    var number by remember(mode) { mutableStateOf(if(mode=="Бонус")state.s("bonus") else "") }
     val title = when(mode) {
         "Цена" -> "Цена подарка"
         "Бонус" -> "Бонус за регистрацию"
@@ -258,6 +277,7 @@ private fun OwnerTools(vm: Model, state: Obj, refresh: () -> Unit) {
                 "Premium" -> "Срок в месяцах"
                 else -> "Blago"
             }
+            if(mode=="Бан" && number!="0")Note("При блокировке завершатся все сессии пользователя.")
             Input(label,number) { number = it.filter { c -> c in '0'..'9' }.take(7) }
         }
         val n = number.toIntOrNull() ?: -1
@@ -276,7 +296,7 @@ private fun OwnerTools(vm: Model, state: Obj, refresh: () -> Unit) {
             mode == "Объявление" -> "Опубликовать"
             else -> "Применить"
         }
-        Action(action,valid && !vm.busy) {
+        BetaButton(action,valid && !vm.busy) {
             vm.extra("admin",obj("mode" to mode,"value" to value,"amount" to number)) {
                 mode = ""
                 refresh()

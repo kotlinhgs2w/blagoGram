@@ -36,7 +36,7 @@ fun GiftRecipients(vm: Model) {
             }
             people.forEach { p ->
                 Tile(p.s("name"),"@"+p.s("username"),leading={Face(vm,p,44)},person=p) {
-                    vm.go("Купить подарок",p)
+                    if(p.b("frozen"))vm.error=freezeText else vm.go("Купить подарок",p)
                 }
             }
         }

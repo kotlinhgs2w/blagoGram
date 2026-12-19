@@ -226,6 +226,7 @@ fun ItemDialog(vm: Model, i: Obj, close: () -> Unit) {
                 "user" to recipient,
             ),
         ) {
+            if(op=="show")vm.decorVersion++
             close()
         }
     }

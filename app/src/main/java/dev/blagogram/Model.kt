@@ -37,6 +37,7 @@ class Model(app: Application) : AndroidViewModel(app) {
     var before by mutableStateOf("")
     var recovery by mutableStateOf("")
     var busy by mutableStateOf(false)
+    var decorVersion by mutableIntStateOf(0)
     var error by mutableStateOf("")
     var offline by mutableStateOf(false)
     var out by mutableStateOf(emptyList<Obj>())
@@ -160,6 +161,12 @@ class Model(app: Application) : AndroidViewModel(app) {
                 "backend_unavailable" -> "Сервис входа временно недоступен. Повторите вход позже."
                 "registration_failed" -> "Сервер не подтвердил регистрацию. Нажмите «Проверить имя». Если вы уже регистрировались, попробуйте «Вход»."
                 "identity_failed" -> "Сервис входа не подтвердил запрос. Проверьте подключение к серверу Blagogram."
+                "peer_frozen" -> freezeText
+                "coupon_exists" -> "Такой промокод уже есть. Выберите другой."
+                "coupon_used" -> "Этот промокод уже использован."
+                "coupon_invalid" -> "Промокод не найден. Проверьте написание."
+                "upgrade_price" -> "Обновите приложение. Улучшение стоит 1 000 Blago."
+                "config_save" -> "Настройки не сохранены. Обновите панель и повторите."
                 "balance" -> "Недостаточно Blago."
                 "stale",
                 "listed",
@@ -295,6 +302,7 @@ class Model(app: Application) : AndroidViewModel(app) {
                             net.rpc("send", item)
                             if (user == uid) discard(item)
                         } catch (e: ApiError) {
+                            if(e.reason=="peer_frozen"){discard(item);error=freezeText}
                             if (e.reason == "session" || e.reason == "frozen") throw e
                         }
                     }
