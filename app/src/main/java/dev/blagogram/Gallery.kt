@@ -547,11 +547,11 @@ private object Gallery {
                     ?: index.optJSONObject(key) ?: return@withContext null
                 val file = File(ctx.cacheDir, "gift-" + row.s("sha256"))
                 val bytes =
-                    if (file.isFile) file.readBytes()
-                    else if (
+                    if (
                         (regular != null || key in designs) && ctx.assets.list("models")?.contains("$key.png") == true
                     )
                         ctx.assets.open("models/$key.png").use { it.readBytes() }
+                    else if (file.isFile) file.readBytes()
                     else
                         limit.withPermit {
                             val document = row.s("document")
@@ -577,7 +577,7 @@ private object Gallery {
                     file.delete()
                     return@withContext null
                 }
-                if (!file.exists()) file.writeBytes(bytes)
+                if (!file.exists() && regular==null && key !in designs) runCatching { file.writeBytes(bytes) }
                 val opts =
                     BitmapFactory.Options().apply {
                         inSampleSize = if (key in motifs) 8 else if (regular != null) 4 else if (key in designs) 2 else 1

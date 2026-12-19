@@ -268,6 +268,7 @@ class Model(app: Application) : AndroidViewModel(app) {
         if (!authenticated) return@withLock
         val user = uid
         val (dest, key, q) = Triple(page, id, query)
+        val cursor = before
         try {
             if (full) {
                 val data = net.rpc("home")
@@ -338,11 +339,11 @@ class Model(app: Application) : AndroidViewModel(app) {
                     "Коллекция" -> net.rpc("market", param)
                     "Blago" -> net.rpc("ledger")
                     "Сессии" -> net.rpc("sessions")
-                    "Избранное" -> net.plus("saved")
+                    "Избранное" -> net.plus("saved", if(cursor.isEmpty()) Obj() else Obj(cursor))
                     "История" -> net.rpc("history", param)
                     else -> Obj()
                 }
-            if (user == uid && dest == page && key == id && query == q) {
+            if (user == uid && dest == page && key == id && query == q && (dest!="Избранное" || before==cursor)) {
                 if (dest == "room") {
                     room = res
                     if (highlight != "" && before != "" && res.rows("messages").none { it.s("id") == highlight }) {

@@ -48,7 +48,9 @@ private object ModelMotion {
         val row=ctx.assets.open("gallery.json").bufferedReader().use{Obj(it.readText())}.getJSONObject(key)
         val cacheKey="motion-"+row.s("sha256")
         val file=File(ctx.cacheDir,cacheKey)
-        if(file.isFile)parse(file.readBytes(),cacheKey)?.let{return@withContext it}
+        if(file.isFile && file.length() in 10L..512000L){
+            runCatching { parse(file.readBytes(),cacheKey) }.getOrNull()?.let{return@withContext it}
+        }
         val doc=row.s("document")
         val collection=row.s("path").substringBefore('/')
         val modelName=when(key){
@@ -104,7 +106,7 @@ private fun MotionArt(i:Obj){
             val progress by animateLottieCompositionAsState(model,iterations=1)
             LottieAnimation(composition=model,progress={progress},modifier=art)
         }else if(image!=null) Image(image,designs[key],art)
-        else CircularProgressIndicator(color=Color.White)
+        else Text(designs[key].orEmpty(),color=Color.White,modifier=Modifier.padding(12.dp))
         Canvas(Modifier.matchParentSize()){
             val t=start.value
             if(t>=1f)return@Canvas

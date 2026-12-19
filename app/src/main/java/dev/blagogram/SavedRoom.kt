@@ -42,7 +42,13 @@ fun SavedRoom(vm:Model){
     var draft by remember(k){mutableStateOf(vm.net.vault.read(k))}
     var token by remember(k){mutableStateOf(nonce())}
     var selected by remember{mutableStateOf<Obj?>(null)}
-    val list=rememberLazyListState()
+    val list=key(vm.before){rememberLazyListState()}
+    val pages=remember(k){mutableStateListOf<String>()}
+    fun moveTo(cursor:String){
+        vm.before=cursor
+        vm.other=Obj()
+        vm.refresh()
+    }
     val clipboard=LocalClipboardManager.current
     val rows=vm.other.rows()
     val c=MaterialTheme.colorScheme
@@ -51,12 +57,17 @@ fun SavedRoom(vm:Model){
         if(jump){list.scrollToItem(0);jump=false}
     }
     Column(Modifier.fillMaxSize().imePadding()){
+        if(vm.before.isNotBlank())Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly){
+            if(pages.size>1)TextButton({moveTo(pages.removeAt(pages.lastIndex))}){Text("К более новым")}
+            TextButton({pages.clear();moveTo("")}){Text("К последним сообщениям")}
+        }
         Box(Modifier.weight(1f).fillMaxWidth(),contentAlignment=Alignment.Center){
             if(vm.wallpaper!="")Backdrop(vm.wallpaper,vm.motif,true)
             if(!vm.other.has("rows")){
                 if(vm.offline)TextButton({vm.refresh()}){Text("Повторить")} else CircularProgressIndicator()
             }else if(rows.isEmpty()){
-                Column(Modifier.padding(26.dp).background(c.surface.copy(.92f),soft).padding(18.dp),horizontalAlignment=Alignment.CenterHorizontally){
+                if(vm.before.isNotBlank())TextButton({pages.clear();moveTo("")}){Text("Начало истории · К последним")}
+                else Column(Modifier.padding(26.dp).background(c.surface.copy(.92f),soft).padding(18.dp),horizontalAlignment=Alignment.CenterHorizontally){
                     Text("Чат с собой",fontWeight=FontWeight.Bold)
                     Text("Пишите сюда заметки или выбирайте «В избранное» в меню сообщения.")
                 }
@@ -74,6 +85,15 @@ fun SavedRoom(vm:Model){
                         Text(stamp(r.s("created_at")),Modifier.align(Alignment.End),fontSize=11.sp,color=c.onPrimaryContainer.copy(.65f))
                     }
                 }
+                if(vm.other.b("more"))item(key="older"){
+                    Box(Modifier.fillMaxWidth(),contentAlignment=Alignment.Center){
+                        TextButton({
+                            val last=rows.last()
+                            pages.add(vm.before)
+                            moveTo(obj("before_time" to last.s("created_at"),"before_id" to last.s("id")).toString())
+                        },modifier=Modifier.background(c.surface,CircleShape)){Text("Показать более ранние сообщения")}
+                    }
+                }
             }
         }
         if(!vm.frozen)Row(Modifier.fillMaxWidth().padding(8.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)){
@@ -85,8 +105,11 @@ fun SavedRoom(vm:Model){
                 vm.runAction{
                     vm.net.plus("save",obj("body" to body,"nonce" to request))
                     if(request==token){draft="";vm.net.vault.write(k,"");token=nonce()}
-                    jump=true
-                    vm.refresh()
+                    if(vm.page=="Избранное" && k=="draft/"+vm.uid+"/saved"){
+                        pages.clear()
+                        if(vm.before.isNotBlank())moveTo("") else vm.refresh()
+                        jump=true
+                    }
                 }
             },enabled=draft.isNotBlank() && !vm.busy){Icon(Icons.Default.Send,"Отправить")}
         }
