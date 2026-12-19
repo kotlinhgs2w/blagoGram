@@ -64,7 +64,7 @@ fun Chats(vm: Model) {
                         DropdownMenu(menuOpen, { menuOpen = false }) {
                             DropdownMenuItem({ Text("Обновить") }, { menuOpen = false; vm.refresh() })
                             if (!vm.frozen) {
-                                listOf("Истории","Избранное","Звонки","Маркет","Blago","Настройки").forEach { dest ->
+                                listOf("Истории","Звонки","Маркет","Blago","Настройки").forEach { dest ->
                                     DropdownMenuItem({ Text(dest) }, { menuOpen = false; vm.go(dest) })
                                 }
                             }
@@ -100,7 +100,9 @@ fun Chats(vm: Model) {
                     }
                 }
             }
-            if (chats.isEmpty()) item {
+            val saved=filter=="Все" && "Избранное".contains(search,true)
+            if(saved)item(key="saved"){SavedRow(vm)}
+            if (chats.isEmpty() && !saved) item {
                 Column(Modifier.fillMaxWidth().padding(24.dp),horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(when {
                         vm.me.length()==0 -> "Подключение…"

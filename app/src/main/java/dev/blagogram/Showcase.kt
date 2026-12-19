@@ -25,6 +25,7 @@ import kotlin.math.*
 
 @Composable
 fun Reveal(g:Obj){
+    if(g.s("art") in designs){NftHero(g);return}
     val a=remember { Animatable(0f) }
     LaunchedEffect(Unit){ a.animateTo(1f,tween(850)) }
     Box(contentAlignment=Alignment.Center){
@@ -186,9 +187,8 @@ fun Stickers(vm:Model,chat:String,close:()->Unit){
 }
 
 @Composable
-fun GiftStats(vm:Model,i:Obj,mine:Boolean,close:()->Unit){
-    val data=showcaseData(vm,"gift",i.s("id"))
-    if(data.s("model")!="")Note("Среди выпущенных подарков · модель "+data.s("model")+"% · фон "+data.s("bg")+"% · узор "+data.s("pattern")+"%")
+fun GiftStats(vm:Model,i:Obj,mine:Boolean,data:Obj,close:()->Unit){
+    if(i.s("art") !in designs && data.s("model")!="")Note("Среди выпущенных подарков · модель "+data.s("model")+"% · фон "+data.s("bg")+"% · узор "+data.s("pattern")+"%")
     if(mine && i.b("displayed")){
         BetaButton(if(data.b("pinned"))"Открепить от аватарки" else "Закрепить у аватарки · до 3",!vm.busy && data.has("pinned")){
             vm.runAction{vm.net.showcase("pin",obj("id" to i.s("id")));vm.decorVersion++;close();vm.refresh()}

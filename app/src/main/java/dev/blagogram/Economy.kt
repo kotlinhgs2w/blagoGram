@@ -215,6 +215,13 @@ fun ItemDialog(vm: Model, i: Obj, close: () -> Unit) {
     var recipient by remember { mutableStateOf("") }
     var confirmation by remember { mutableStateOf("") }
     val request = remember { nonce() }
+    var sent by remember { mutableStateOf(false) }
+    if(sent){
+        DialogBox("Отправлено @$recipient",close){ Reveal(i);BetaButton("Готово"){close()} }
+        return
+    }
+    val nft=i.s("art") in designs
+    val data=if(i.s("kind")=="gift")showcaseData(vm,"gift",i.s("id")) else Obj()
     fun act(op: String) {
         vm.doOp(
             op,
@@ -227,12 +234,19 @@ fun ItemDialog(vm: Model, i: Obj, close: () -> Unit) {
             ),
         ) {
             if(op=="show")vm.decorVersion++
-            close()
+            if(op=="gift" && nft)sent=true else close()
         }
     }
-    DialogBox(itemName(i), close) {
-        Reveal(i)
-        Text(i.s("description"))
+    ItemFrame(vm,i,data,close) {
+        if(nft && !mine && listed){
+            BetaButton(if(confirmation=="buy")"Подтвердить покупку" else "Купить за ◆ "+i.s("price")+" Blago",!vm.busy){
+                if(confirmation=="buy")act("buy") else confirmation="buy"
+            }
+            if(confirmation=="buy"){
+                TextButton({confirmation=""}){Text("Отмена")}
+                return@ItemFrame
+            }
+        }
         if(!mine && listed){
             var offer by remember{mutableStateOf("")}
             Input("Предложить свою цену",offer){offer=it.filter(Char::isDigit).take(10)}
@@ -241,16 +255,16 @@ fun ItemDialog(vm: Model, i: Obj, close: () -> Unit) {
             }}
         }
         if(mine && !listed && i.s("art") in regularGifts) Upgrade(vm,i,close)
-        if(i.s("kind")=="gift") GiftStats(vm,i,mine,close)
+        if(i.s("kind")=="gift") GiftStats(vm,i,mine,data,close)
         if(!mine && !listed && i.s("kind")=="gift" && i.s("art") !in regularGifts) Action("Предложить обмен"){close();vm.go("Обмены",i)}
         if (i.s("art") in regularGifts) Note("Можно показать в профиле. Продажа и повторная отправка недоступны.")
-        else {
+        else if(!nft) {
             Note(pretty(i.s("backdrop")) + " · " + pretty(i.s("pattern")))
             Note("Коллекция Blagogram · без прав на предмет в других сервисах")
             Note(i.s("rarity") + " · " + i.s("id"))
         }
         if (i.b("exclusive")) Note("Только для Premium ✦")
-        TextButton({
+        if(!nft) TextButton({
             close()
             vm.go("Профиль", obj("id" to i.s("uid")))
         }) {
@@ -277,7 +291,7 @@ fun ItemDialog(vm: Model, i: Obj, close: () -> Unit) {
                     Input("Имя получателя", recipient) { recipient = it.trim().removePrefix("@") }
                     Action("Подарить", recipient.isNotBlank()) { confirmation = "gift" }
                 }
-            } else if (listed)
+            } else if (listed && !nft)
                 Action("Купить · " + i.s("price") + " Blago") { confirmation = "buy" }
             Action(if (i.b("favorite")) "Убрать из избранного" else "В избранное") {
                 act("favorite")

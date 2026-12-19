@@ -13,8 +13,8 @@ android {
         applicationId = "dev.blagogram.beta"
         minSdk = 26
         targetSdk = 35
-        versionCode = 20
-        versionName = "0.3.0-beta7"
+        versionCode = 21
+        versionName = "0.3.0-beta8"
         for (k in
             listOf(
                 "SUPABASE_URL",
@@ -53,6 +53,7 @@ android {
 }
 
 dependencies {
+    implementation("com.airbnb.android:lottie-compose:6.6.2")
     implementation("com.journeyapps:zxing-android-embedded:4.3.0")
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))
     implementation("androidx.compose.material3:material3")

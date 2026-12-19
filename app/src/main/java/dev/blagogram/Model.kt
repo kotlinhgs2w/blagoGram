@@ -94,7 +94,7 @@ class Model(app: Application) : AndroidViewModel(app) {
     }
 
     fun go(dest: String, item: Obj = Obj(), root: Boolean = false) {
-        if (frozen && dest !in listOf("room", "Чаты")) return
+        if (frozen && dest !in listOf("room", "Чаты", "Избранное")) return
         stack = if (root) emptyList() else stack + Pair(page, target)
         open(dest, item)
     }
@@ -289,12 +289,12 @@ class Model(app: Application) : AndroidViewModel(app) {
                     other = Obj()
                     if (out.isNotEmpty()) saveQueue(emptyList())
                     stack = emptyList()
-                    if (page != "room") {
+                    if (page != "room" && page != "Избранное") {
                         page = "Чаты"
                         target = Obj()
                         room = Obj()
                     }
-                    if (dest != "room") return@withLock
+                    if (dest != "room" && dest != "Избранное") return@withLock
                 } else {
                     for (item in out) {
                         if (user != uid) return@withLock
@@ -308,7 +308,7 @@ class Model(app: Application) : AndroidViewModel(app) {
                     }
                 }
             }
-            if (frozen && dest != "room") return@withLock
+            if (frozen && dest != "room" && dest != "Избранное") return@withLock
             val param = obj("id" to key.ifEmpty { null }, "q" to q)
             val res =
                 when (dest) {
@@ -338,6 +338,7 @@ class Model(app: Application) : AndroidViewModel(app) {
                     "Коллекция" -> net.rpc("market", param)
                     "Blago" -> net.rpc("ledger")
                     "Сессии" -> net.rpc("sessions")
+                    "Избранное" -> net.plus("saved")
                     "История" -> net.rpc("history", param)
                     else -> Obj()
                 }

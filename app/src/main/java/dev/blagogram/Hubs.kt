@@ -84,7 +84,6 @@ fun Preferences(vm: Model) {
         }
         GroupCard {
             Shortcut(Icons.Default.PlayArrow,Color(0xFFEB618C),"Истории","Публикации на 24 часа и архив") { vm.go("Истории") }
-            Shortcut(Icons.Default.Star,Color(0xFF3397ED),"Избранное","Заметки и сохранённые сообщения") { vm.go("Избранное") }
         }
         GroupCard {
             Shortcut(Icons.Default.Check,Color(0xFF26A6C6),"Активные сессии","Устройства и управление входом") { vm.go("Сессии") }

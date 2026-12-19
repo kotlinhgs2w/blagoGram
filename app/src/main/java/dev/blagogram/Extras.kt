@@ -78,12 +78,13 @@ fun Upgrade(vm:Model,item:Obj,close:()->Unit){
 }
 @Composable
 fun Extras(vm:Model){
+    if(vm.page=="Избранное"){SavedRoom(vm);return}
     if(vm.page=="Предложения цены"){PriceOffers(vm);return}
     if(vm.page=="Мой профиль"){ ShowcaseEditor(vm);return }
     if(vm.page=="Управление сервисом" && (!vm.me.b("owner") || vm.frozen)) return
     var reload by remember{mutableIntStateOf(0)}
     val state=key(reload){plusData(vm,when(vm.page){
-        "Мой профиль"->"info";"Обмены"->"offers";"Истории"->"feed";"Избранное"->"saved";"Управление сервисом"->"stats";else->"settings"
+        "Мой профиль"->"info";"Обмены"->"offers";"Истории"->"feed";"Управление сервисом"->"stats";else->"settings"
     })}
     fun submit(op:String,p:Obj=Obj()){vm.extra(op,p){reload++}}
     var value by remember{mutableStateOf("")}
@@ -99,15 +100,6 @@ fun Extras(vm:Model){
                 var receipt by remember{mutableStateOf("")}
                 BetaButton("Активировать",value.isNotBlank() && !vm.busy){vm.extra("redeem",obj("code" to value.trim())){receipt=it.s("note");value=""}}
                 if(receipt.isNotBlank())Text(receipt,color=MaterialTheme.colorScheme.primary)
-            }
-            "Избранное"->{
-                Sheet{Input("Заметка для себя",value){value=it};Action("Сохранить",value.isNotBlank()){submit("save",obj("body" to value));value=""}}
-                state.rows().forEach{r->Sheet{
-                    Text(r.s("body"));Note(r.s("filename"))
-                    if(r.s("mime").startsWith("image/"))Photo(vm,r.s("path"),Modifier.fillMaxWidth().height(180.dp))
-                    if(r.s("mime").startsWith("audio/"))AudioBubble(vm,r)
-                    TextButton({submit("forget",r)}){Text("Убрать")}
-                }}
             }
             "Истории"->StoryList(vm,state){reload++}
             "Обмены"->{
