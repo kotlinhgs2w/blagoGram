@@ -270,7 +270,7 @@ fun Profile(vm: Model) {
                         Title(if (number) formatCollectibleNumber(raw) else raw)
                         Note(
                             (if (number) "Коллекционный номер" else "Коллекционное имя") +
-                                " · @" +
+                                " · Владелец @" +
                                 name
                         )
                         if (own)

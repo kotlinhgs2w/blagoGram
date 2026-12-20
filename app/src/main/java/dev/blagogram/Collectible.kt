@@ -108,7 +108,7 @@ private fun MotionArt(i:Obj){
     LaunchedEffect(key,replay){start.snapTo(0f);start.animateTo(1f,tween(1250,easing=LinearEasing))}
     Box(Modifier.fillMaxSize().clickable(onClickLabel="Повторить анимацию"){replay++},contentAlignment=Alignment.Center){
         val art=Modifier.fillMaxHeight(.92f).aspectRatio(1f).graphicsLayer{
-            val p=start.value
+            val p=if(key.startsWith("B8"))1f else start.value
             val t=(p*2.7f).coerceAtMost(1f)
             scaleX=.56f+.44f*t+.23f*sin(t*PI.toFloat())
             scaleY=scaleX
@@ -124,7 +124,7 @@ private fun MotionArt(i:Obj){
         if(unavailable && key in designs)Text("Повторить загрузку",Modifier.align(Alignment.BottomCenter).background(Color.Black.copy(.45f),CircleShape).padding(10.dp,4.dp),color=Color.White,fontSize=12.sp)
         Canvas(Modifier.matchParentSize()){
             val t=start.value
-            if(t>=1f)return@Canvas
+            if(t>=1f || key.startsWith("B8"))return@Canvas
             repeat(17){j->
                 val a=j*2.4f+t*1.7f
                 val at=center+Offset(cos(a),sin(a))*size.minDimension*(.13f+.34f*t)*(1+j%4*.13f)

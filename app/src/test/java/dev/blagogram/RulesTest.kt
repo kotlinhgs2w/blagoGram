@@ -91,7 +91,8 @@ class RulesTest {
 
     @Test
     fun catalogSizes() {
-        assertEquals(455, designs.size)
+        assertEquals(475, designs.size)
+        listOf("Swiss Watch","Astral Shard","Eternal Rose","Diamond Ring").forEach { assertEquals(5,series.getValue(it).size) }
         assertEquals(18, retiredModels.size)
         assertTrue(retiredModels.none { it in designs })
         assertTrue(listOf("Факелы","Рожки","Маски","Скакуны","Рюкзаки").none { it in series })
@@ -104,6 +105,15 @@ class RulesTest {
         assertEquals(50, series.getValue("Stellar Rocket").size)
     }
 
+    @Test
+    fun handlesBatch() {
+        assertEquals(listOf("ax","sky","ab_1"),splitHandles("@Ax, sky\n@ab_1"))
+        assertTrue(validHandles(splitHandles("aa; @x1")))
+        assertFalse(validHandles(splitHandles("xx @XX")))
+        assertFalse(validHandles(splitHandles("a 2bad")))
+        assertFalse(validHandles(splitHandles("")))
+        assertFalse(validHandles((0..10).map{"n$it"}))
+    }
     @Test
     fun badgeLabels() {
         listOf("lox", "Автор", "VIP_7", "123456789012").forEach { assertTrue(validBadge(it)) }

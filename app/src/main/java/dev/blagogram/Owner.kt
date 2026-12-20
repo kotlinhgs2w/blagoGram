@@ -16,6 +16,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+internal fun splitHandles(input:String):List<String> =
+    input.lowercase().split(Regex("[,;\\s]+")).filter{it.isNotBlank()}.map{it.removePrefix("@")}
+
+internal fun validHandles(names:List<String>) =
+    names.size in 1..10 && names.distinct().size==names.size && names.all { it.matches(Regex("[a-z][a-z0-9_]{1,3}")) }
+
 @Composable
 fun OwnerPanel(vm: Model) {
     if (!vm.me.b("owner") || vm.frozen) return
@@ -61,6 +67,7 @@ fun OwnerPanel(vm: Model) {
                     tab = it
                     value = ""
                 }
+                val names=remember(value){splitHandles(value)}
                 fun prepare(op: String, text: String, mode: String = "") {
                     confirm =
                         obj(
@@ -72,7 +79,7 @@ fun OwnerPanel(vm: Model) {
                                     "mode" to mode,
                                     "user" to who.s("username"),
                                     "recipient" to who.s("id"),
-                                    "value" to value,
+                                    "value" to if(op=="grantName") names.joinToString(",") else value,
                                     "amount" to if (tab == "Blago") amount(value) else null,
                                     "model" to model,
                                     "backdrop" to bg,
@@ -134,11 +141,12 @@ fun OwnerPanel(vm: Model) {
                     else -> {
                         val code =
                             when (tab) {
-                                "Имя" -> "@" + value.removePrefix("@")
+                                "Имя" -> "@" + names.firstOrNull().orEmpty()
                                 "Номер" -> "+" + value.removePrefix("+")
                                 else -> model
                             }
-                        Art(obj("art" to code, "backdrop" to bg, "pattern" to pattern), true)
+                        val preview=obj("art" to code, "backdrop" to bg, "pattern" to pattern)
+                        if(tab=="Предмет" && code.startsWith("B8")) NftHero(preview) else Art(preview,true)
                         when (tab) {
                             "Предмет" -> {
                                 val group = designs.getValue(model).substringBefore(" · ")
@@ -176,10 +184,22 @@ fun OwnerPanel(vm: Model) {
                                 }
                                 Text(designs.getValue(model), fontWeight = FontWeight.Bold)
                             }
-                            "Имя" ->
-                                Input("Имя · 2–4 символа", value) {
-                                    value = it.removePrefix("@").lowercase().take(4)
+                            "Имя" -> {
+                                val owned=who.rows("handles").map{it.s("art")}
+                                if(owned.isNotEmpty()){
+                                    Note("Владелец @"+who.s("username"))
+                                    SelectionContainer { Text(owned.joinToString("  ")) }
                                 }
+                                Input("Коллекционные имена",value,lines=4){value=it}
+                                Note("До 10 имён через пробел, запятую или с новой строки. Например, @sky @ice @neo.")
+                                when {
+                                    names.size>10 -> Note("За один раз можно выдать до 10 имён.")
+                                    names.distinct().size!=names.size -> Note("Уберите повторяющиеся имена.")
+                                    names.any{"@"+it in owned} -> Note("Одно из имён уже есть у пользователя.")
+                                    names.isNotEmpty() && !validHandles(names) -> Note("Нужно от 2 до 4 символов. Сначала латинская буква, дальше буквы, цифры или _.")
+                                    names.isNotEmpty() -> Text(names.joinToString("  "){"@$it"},color=MaterialTheme.colorScheme.primary)
+                                }
+                            }
                             "Номер" ->
                                 Input("Номер · от +888", value) {
                                     value = it.filter { ch -> ch in '0'..'9' }.take(15)
@@ -195,11 +215,11 @@ fun OwnerPanel(vm: Model) {
                         }
                         val valid =
                             when (tab) {
-                                "Имя" -> value.matches(Regex("[a-z][a-z0-9_]{1,3}"))
+                                "Имя" -> validHandles(names) && who.rows("handles").none{it.s("art").removePrefix("@") in names}
                                 "Номер" -> value.matches(Regex("888[0-9]{0,12}"))
                                 else -> true
                             }
-                        Action("Выдать в коллекцию", valid) {
+                        Action(if(tab=="Имя")"Выдать имена · "+names.size else "Выдать в коллекцию", valid && !vm.busy) {
                             prepare(
                                 when (tab) {
                                     "Имя" -> "grantName"
@@ -207,7 +227,7 @@ fun OwnerPanel(vm: Model) {
                                     else -> "grantItem"
                                 },
                                 "Выдать " +
-                                    (designs[code] ?: code) +
+                                    (if(tab=="Имя")names.joinToString(", "){"@$it"} else designs[code] ?: code) +
                                     " · " +
                                     pretty(bg) +
                                     " · " +
