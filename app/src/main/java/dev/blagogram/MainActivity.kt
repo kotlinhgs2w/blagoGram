@@ -335,6 +335,7 @@ fun App(vm: Model) {
                                 "Отправить подарок" -> GiftRecipients(vm)
                                 "Купить подарок" -> GiftPicker(vm)
                                 "Управление" -> OwnerPanel(vm)
+                                "Баланс и NFT" -> AssetPanel(vm)
                                 "Чаты" -> Chats(vm)
                                 "room" -> Room(vm)
                                 in peoplePages -> People(vm)

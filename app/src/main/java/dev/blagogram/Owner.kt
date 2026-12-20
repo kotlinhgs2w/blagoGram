@@ -44,6 +44,10 @@ fun OwnerPanel(vm: Model) {
                 vm.go("Управление сервисом")
             }
         }
+        GroupCard {
+            Shortcut(presentIcon,Color(0xFF5686DC),"Архив изъятий","Вернуть NFT или списанные Blago") { vm.go("Баланс и NFT") }
+            Shortcut(Icons.Default.Person,violet,"Моя коллекция","Управление моими NFT"){ vm.go("Баланс и NFT",obj("id" to vm.uid,"username" to vm.me.s("username"),"start" to "NFT")) }
+        }
         Title("Управление аккаунтом")
         if (notice != "") Sheet { Text(notice, fontWeight = FontWeight.Bold) }
         Sheet {
@@ -63,6 +67,7 @@ fun OwnerPanel(vm: Model) {
                 AccountLabel(who, who.s("name"), size = 22.sp, weight = FontWeight.Bold)
                 Text("@" + who.s("username") + "  ·  " + who.s("balance") + " Blago")
                 Note(if (who.b("frozen")) "Только чтение" else "Аккаунт активен")
+                BetaButton("Баланс и NFT"){ vm.go("Баланс и NFT",who) }
                 Chips(listOf("Доступ", "Бейджи", "Blago", "Предмет", "Имя", "Номер"), tab) {
                     tab = it
                     value = ""
@@ -131,6 +136,7 @@ fun OwnerPanel(vm: Model) {
                         }
                     }
                     "Blago" -> {
+                        Action("Управление балансом и история"){ vm.go("Баланс и NFT",who) }
                         Input("Количество Blago", value) {
                             value = it.filter { ch -> ch in '0'..'9' }.take(10)
                         }

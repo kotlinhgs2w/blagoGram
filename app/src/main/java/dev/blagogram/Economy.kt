@@ -93,6 +93,7 @@ fun Wallet(vm: Model) {
                 Text((if (n > 0) "+" else "") + "$n Blago", fontWeight = FontWeight.Bold)
                 val note =
                     when (row.s("reason")) {
+                        "owner_reset","owner_set","owner_refund" -> ledgerReason(row.s("reason"))
                         "issue" -> "Начисление"
                         "welcome" -> "Бонус за регистрацию"
                         "regular" -> "Покупка подарка"
