@@ -112,7 +112,7 @@ fun GiftPicker(vm: Model) {
     purchase?.let { gift ->
         val token=remember(gift.key,target.s("id")) { nonce() }
         DialogBox(gift.title,{ if(!vm.busy) purchase=null }) {
-            if(gift.key in specialKeys)SpecialPreview(gift.key) else Art(obj("art" to gift.key))
+            if(gift.key in regularGifts)SpecialPreview(gift.key) else Art(obj("art" to gift.key))
             Text(if(self) "Вы покупаете подарок себе" else "Получатель @$recipient")
             Note(if(gift.key !in specialKeys)"Обычный подарок нельзя перепродать или передать повторно."
                 else if(prices.b("special_upgrade"))"После покупки можно улучшить в случайный NFT за 1 000 Blago."
@@ -132,7 +132,7 @@ fun GiftPicker(vm: Model) {
     transfer?.let { gift ->
         val token=remember(gift.s("id"),recipient) { nonce() }
         DialogBox("Отправить подарок",{ if(!vm.busy) transfer=null }) {
-            Art(gift)
+            Reveal(gift)
             Text(itemName(gift)+" · "+gift.s("description"))
             Note("После отправки предмет перейдёт в коллекцию получателя. Отменить передачу нельзя.")
             Action("Подарить @$recipient",!vm.busy && !self) {

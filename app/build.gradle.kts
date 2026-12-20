@@ -13,7 +13,7 @@ android {
         applicationId = "dev.blagogram.beta"
         minSdk = 26
         targetSdk = 35
-        versionCode = 25
+        versionCode = 26
         versionName = "0.3.0-beta8.1"
         for (k in
             listOf(
@@ -65,3 +65,14 @@ dependencies {
     implementation("com.google.firebase:firebase-messaging:24.1.0")
     testImplementation("junit:junit:4.13.2")
 }
+
+val motionAssets = layout.buildDirectory.dir("generated/giftAssets")
+val prepareGiftMotion by tasks.registering(Exec::class) {
+    workingDir(projectDir)
+    commandLine("python3", "prepare_motion.py")
+    inputs.files("prepare_motion.py", "src/main/java/dev/blagogram/Gallery.kt")
+    outputs.dir(motionAssets)
+}
+android.sourceSets.getByName("main").assets.srcDir(motionAssets)
+tasks.matching { it.name == "preBuild" || (it.name.startsWith("merge") && it.name.endsWith("Assets")) }
+    .configureEach { dependsOn(prepareGiftMotion) }

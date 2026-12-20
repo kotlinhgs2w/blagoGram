@@ -152,7 +152,7 @@ fun OwnerPanel(vm: Model) {
                                 else -> model
                             }
                         val preview=obj("art" to code, "backdrop" to bg, "pattern" to pattern)
-                        if(tab=="Предмет" && code.startsWith("B8")) NftHero(preview) else Art(preview,true)
+                        if(tab=="Предмет" && code in designs) NftHero(preview) else Art(preview,true)
                         when (tab) {
                             "Предмет" -> {
                                 val group = designs.getValue(model).substringBefore(" · ")

@@ -91,7 +91,10 @@ class RulesTest {
 
     @Test
     fun catalogSizes() {
-        assertEquals(475, designs.size)
+        assertEquals(520, designs.size)
+        assertEquals("Snoop Cigar · Ice Prince", designs["BGCigarIcePrince"])
+        assertEquals("Resistance Dog · Chrome", designs["BGDogChrome"])
+        listOf("Bonded Ring", "Crystal Ball", "Evil Eye", "Hanging Star", "Jelly Bunny", "Love Potion", "Sakura Flower", "Signet Ring", "Snow Globe").forEach { assertEquals(5,series.getValue(it).size) }
         listOf("Swiss Watch","Astral Shard","Eternal Rose","Diamond Ring").forEach { assertEquals(5,series.getValue(it).size) }
         assertEquals(18, retiredModels.size)
         assertTrue(retiredModels.none { it in designs })

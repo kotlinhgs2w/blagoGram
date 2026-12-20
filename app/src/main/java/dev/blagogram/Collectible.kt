@@ -45,11 +45,14 @@ private object ModelMotion {
         }
     }.getOrNull()
     suspend fun get(ctx:Context,key:String):LottieComposition?=withContext(Dispatchers.IO){
-        if(key in specialKeys){
+        if(key in regularGifts){
             if(key=="RegularFigurine")return@withContext null
             return@withContext parse(ctx.assets.open("special23/$key.tgs").use{it.readBytes()},"original-$key")
         }
         val label=designs[key]?:return@withContext null
+        runCatching {
+            ctx.assets.open("motions/$key.tgs").use { parse(it.readBytes(),"bundled-$key") }
+        }.getOrNull()?.let { return@withContext it }
         val row=ctx.assets.open("gallery.json").bufferedReader().use{Obj(it.readText())}.getJSONObject(key)
         val cacheKey="motion-"+row.s("sha256")
         val file=File(ctx.cacheDir,cacheKey)
@@ -104,17 +107,8 @@ private fun MotionArt(i:Obj){
         if(motion==null) motion=try{ModelMotion.get(ctx,key)}catch(e:CancellationException){throw e}catch(e:Exception){null}
         unavailable=motion==null
     }
-    val start=remember(key){Animatable(0f)}
-    LaunchedEffect(key,replay){start.snapTo(0f);start.animateTo(1f,tween(1250,easing=LinearEasing))}
     Box(Modifier.fillMaxSize().clickable(onClickLabel="Повторить анимацию"){replay++},contentAlignment=Alignment.Center){
-        val art=Modifier.fillMaxHeight(.92f).aspectRatio(1f).graphicsLayer{
-            val p=if(key.startsWith("B8"))1f else start.value
-            val t=(p*2.7f).coerceAtMost(1f)
-            scaleX=.56f+.44f*t+.23f*sin(t*PI.toFloat())
-            scaleY=scaleX
-            rotationZ=(1-t)*if(key.hashCode()%2==0) -14f else 14f
-            translationY=(1-t)*size.height*.25f
-        }
+        val art=Modifier.fillMaxHeight(.92f).aspectRatio(1f)
         val model=motion
         if(model!=null)androidx.compose.runtime.key(replay,model){
             val progress by animateLottieCompositionAsState(model,iterations=1)
@@ -122,19 +116,6 @@ private fun MotionArt(i:Obj){
         }else if(image!=null) Image(image,designs[key],art)
         else Text(designs[key].orEmpty(),color=Color.White,modifier=Modifier.padding(12.dp))
         if(unavailable && key in designs)Text("Повторить загрузку",Modifier.align(Alignment.BottomCenter).background(Color.Black.copy(.45f),CircleShape).padding(10.dp,4.dp),color=Color.White,fontSize=12.sp)
-        Canvas(Modifier.matchParentSize()){
-            val t=start.value
-            if(t>=1f || key.startsWith("B8"))return@Canvas
-            repeat(17){j->
-                val a=j*2.4f+t*1.7f
-                val at=center+Offset(cos(a),sin(a))*size.minDimension*(.13f+.34f*t)*(1+j%4*.13f)
-                val r=sin(PI.toFloat()*t)*(3+j%5).dp.toPx()
-                val c=if(j%2==0)Color.White else Color(0xFFFFDD76)
-                drawCircle(c.copy(.16f),r*1.55f,at)
-                drawLine(c,at-Offset(r,0f),at+Offset(r,0f),r*.3f)
-                drawLine(c,at-Offset(0f,r),at+Offset(0f,r),r*.3f)
-            }
-        }
     }
 }
 
