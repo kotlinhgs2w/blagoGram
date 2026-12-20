@@ -27,8 +27,9 @@ import okhttp3.*
 private object ModelMotion {
     private val http=OkHttpClient.Builder().callTimeout(7,TimeUnit.SECONDS).followRedirects(false).build()
     private fun parse(bytes:ByteArray,key:String):LottieComposition? = runCatching {
-        require(bytes.size in 10..512000)
-        val json=GZIPInputStream(bytes.inputStream()).use { stream ->
+        require(bytes.size in 10..4194304)
+        val streamIn=if(bytes[0].toInt()==31 && bytes[1].toInt()==-117) GZIPInputStream(bytes.inputStream()) else bytes.inputStream()
+        val json=streamIn.use { stream ->
             val out=java.io.ByteArrayOutputStream()
             val block=ByteArray(8192)
             while(true){
@@ -44,11 +45,15 @@ private object ModelMotion {
         }
     }.getOrNull()
     suspend fun get(ctx:Context,key:String):LottieComposition?=withContext(Dispatchers.IO){
+        if(key in specialKeys){
+            if(key=="RegularFigurine")return@withContext null
+            return@withContext parse(ctx.assets.open("special23/$key.tgs").use{it.readBytes()},"original-$key")
+        }
         val label=designs[key]?:return@withContext null
         val row=ctx.assets.open("gallery.json").bufferedReader().use{Obj(it.readText())}.getJSONObject(key)
         val cacheKey="motion-"+row.s("sha256")
         val file=File(ctx.cacheDir,cacheKey)
-        if(file.isFile && file.length() in 10L..512000L){
+        if(file.isFile && file.length() in 10L..4194304L){
             runCatching { parse(file.readBytes(),cacheKey) }.getOrNull()?.let{return@withContext it}
         }
         val doc=row.s("document")
@@ -62,18 +67,24 @@ private object ModelMotion {
             .addPathSegment("document").addPathSegment(doc+".tgs").build()
         urls+=HttpUrl.Builder().scheme("https").host("cdn.changes.tg")
             .addPathSegments("gifts/models").addPathSegment(collection).addPathSegment(modelName+".tgs").build()
+        urls+=HttpUrl.Builder().scheme("https").host("cdn.changes.tg")
+            .addPathSegments("gifts/models").addPathSegment(collection).addPathSegment("lottie")
+            .addPathSegment(modelName+".json").build()
         for(url in urls){
             ensureActive()
             val bytes=runCatching {
                 http.newCall(Request.Builder().url(url).build()).execute().use { res ->
                     require(res.isSuccessful)
                     val source=requireNotNull(res.body).source()
-                    require(!source.request(512001L))
+                    require(!source.request(4194305L))
                     source.readByteArray()
                 }
             }.getOrNull()?:continue
             val result=parse(bytes,cacheKey)?:continue
-            runCatching {file.writeBytes(bytes)}
+            runCatching {
+                val temp=File.createTempFile("motion-", ".part",ctx.cacheDir)
+                try{temp.writeBytes(bytes);temp.renameTo(file)}finally{temp.delete()}
+            }
             return@withContext result
         }
         null
@@ -87,8 +98,11 @@ private fun MotionArt(i:Obj){
     val image=imageLayer(key)
     var replay by remember(key){mutableIntStateOf(0)}
     var motion by remember(key){mutableStateOf<LottieComposition?>(null)}
+    var unavailable by remember(key){mutableStateOf(false)}
     LaunchedEffect(key,replay){
+        unavailable=false
         if(motion==null) motion=try{ModelMotion.get(ctx,key)}catch(e:CancellationException){throw e}catch(e:Exception){null}
+        unavailable=motion==null
     }
     val start=remember(key){Animatable(0f)}
     LaunchedEffect(key,replay){start.snapTo(0f);start.animateTo(1f,tween(1250,easing=LinearEasing))}
@@ -107,6 +121,7 @@ private fun MotionArt(i:Obj){
             LottieAnimation(composition=model,progress={progress},modifier=art)
         }else if(image!=null) Image(image,designs[key],art)
         else Text(designs[key].orEmpty(),color=Color.White,modifier=Modifier.padding(12.dp))
+        if(unavailable && key in designs)Text("Повторить загрузку",Modifier.align(Alignment.BottomCenter).background(Color.Black.copy(.45f),CircleShape).padding(10.dp,4.dp),color=Color.White,fontSize=12.sp)
         Canvas(Modifier.matchParentSize()){
             val t=start.value
             if(t>=1f)return@Canvas
@@ -200,5 +215,13 @@ fun ItemFrame(vm:Model,i:Obj,data:Obj,close:()->Unit,content:@Composable ColumnS
                 content()
             }
         }
+    }
+}
+
+@Composable
+fun SpecialPreview(code:String){
+    if(code=="RegularFigurine"){Art(obj("art" to code),true);return}
+    Box(Modifier.fillMaxWidth().height(188.dp)){
+        MotionArt(obj("art" to code))
     }
 }

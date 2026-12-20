@@ -43,8 +43,6 @@ fun Chats(vm: Model) {
         }
     val surface = MaterialTheme.colorScheme.surface
     val accent = MaterialTheme.colorScheme.primary
-    val recent = vm.home.rows("chats").filter { !it.b("archived") && it.s("kind") == "dm" }
-        .sortedByDescending { it.s("updated") }.take(12)
     var menuOpen by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize().background(surface)) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = if (vm.frozen) 12.dp else 150.dp)) {
@@ -75,14 +73,6 @@ fun Chats(vm: Model) {
             if (search.isEmpty() && filter == "Все" && vm.home.s("news").isNotBlank()) item { Announcement(vm) }
             if (search.isEmpty() && filter == "Все" && !vm.frozen) item {
                 StoryStrip(vm)
-                LazyRow(contentPadding = PaddingValues(horizontal = 8.dp,vertical = 6.dp)) {
-                    item {
-                        RecentFace(vm,vm.me,"Истории") { vm.go("Истории") }
-                    }
-                    items(recent,key = { it.s("id") }) { c ->
-                        RecentFace(vm,c,c.s("title")) { vm.go("room",c) }
-                    }
-                }
             }
             item {
                 Column(Modifier.padding(12.dp,8.dp),verticalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -594,16 +584,5 @@ fun Recorder(vm: Model, chat: String) {
             Action("Остановить и отправить") { finish(true) }
             Note("Закройте окно, чтобы отменить запись.")
         }
-    }
-}
-
-@Composable
-private fun RecentFace(vm: Model, p: Obj, label: String, click: () -> Unit) {
-    Column(Modifier.width(72.dp).clip(soft).clickable(onClick = click),
-        horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.border(2.dp, Brush.linearGradient(listOf(violet,Color(0xFF22C8A6))),
-            CircleShape).padding(4.dp)) { Face(vm,p,48) }
-        Text(label,Modifier.padding(horizontal = 3.dp),maxLines = 1,
-            overflow = TextOverflow.Ellipsis,fontSize = 12.sp,fontWeight = FontWeight.Medium)
     }
 }

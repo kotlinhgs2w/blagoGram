@@ -69,6 +69,13 @@ fun PriceLine(rows:List<Obj>){
 @Composable
 fun Upgrade(vm:Model,item:Obj,close:()->Unit){
     var confirm by remember{mutableStateOf(false)}
+    val settings=plusData(vm,"prices")
+    val flag=upgradeFlag(item.s("art"))
+    if(!settings.has(flag)){
+        Note(if(settings.b("failed"))"Не удалось проверить доступность улучшения" else "Проверяем доступность улучшения…")
+        return
+    }
+    if(!settings.b(flag)){Note("Улучшение этой категории выключено");return}
     if(!confirm) BetaButton("Улучшить · 1 000 Blago"){confirm=true}
     else {
         Note("Подарок навсегда заменится случайной коллекционной моделью. Номер сохранится.")
@@ -211,6 +218,18 @@ private fun OwnerTools(vm: Model, state: Obj, refresh: () -> Unit) {
         Shortcut(presentIcon, Color(0xFFFF9228), "Цены подарков", "Стоимость в Blago") { mode = "Цена" }
         Shortcut(Icons.Default.Add, Color(0xFF3998E7), "Создать промокод", "Одноразовое начисление Blago") { mode = "Создать код" }
         Shortcut(Icons.Default.Favorite, Color(0xFFDB538A), "Выдать Premium", "От 1 до 12 месяцев") { mode = "Premium" }
+    }
+    Sheet{
+        Title("Улучшение в NFT")
+        Note("Стоимость улучшения · 1 000 Blago")
+        listOf("regular_upgrade" to "Обычные подарки","special_upgrade" to "Неулучшенные подарки").forEach { (flag,label) ->
+            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
+                Text(label,Modifier.weight(1f))
+                Switch(checked=state.b(flag),enabled=state.has(flag) && !vm.busy,onCheckedChange={on->
+                    vm.extra("admin",obj("mode" to "upgrade_switch","value" to flag,"amount" to if(on)1 else 0)){refresh()}
+                })
+            }
+        }
     }
     GroupCard {
         Shortcut(Icons.Default.Lock, Color(0xFFE55754), "Временный бан", "Заблокировать или снять бан") { mode = "Бан" }

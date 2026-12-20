@@ -547,7 +547,8 @@ private object Gallery {
                     ?: index.optJSONObject(key) ?: return@withContext null
                 val file = File(ctx.cacheDir, "gift-" + row.s("sha256"))
                 val bytes =
-                    if (
+                    if (key in specialKeys) ctx.assets.open("special23/$key.webp").use { it.readBytes() }
+                    else if (
                         (regular != null || key in designs) && ctx.assets.list("models")?.contains("$key.png") == true
                     )
                         ctx.assets.open("models/$key.png").use { it.readBytes() }

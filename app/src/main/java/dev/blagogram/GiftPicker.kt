@@ -75,17 +75,22 @@ fun GiftPicker(vm: Model) {
                 }
                 AccountLabel(target,if(self) "Подарок себе" else "Для @$recipient",size=21.sp,weight=FontWeight.Bold)
                 Note("Получатель сможет показать подарок в профиле.")
-                if (!self) Chips(listOf("Обычные","Коллекционные"),tab) { tab=it }
+                Chips(if(self) listOf("Обычные","Неулучшенные") else listOf("Обычные","Коллекционные"),tab) { tab=it }
                 if (receipt.isNotBlank()) Text(receipt,color=MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.height(4.dp))
             }
         }
-        if (tab=="Обычные") {
-            items(regularGifts.values.map { it.copy(cost=prices.optInt(it.key,it.cost)) },key={it.key}) { gift ->
+        if (tab!="Коллекционные") {
+            val special=tab=="Неулучшенные"
+            if(special)item(span={GridItemSpan(maxLineSpan)}){
+                Note(if(prices.b("special_upgrade")) "Купите подарок себе и улучшите его в профиле до случайного NFT за 1 000 Blago." else "Доступна покупка себе. Улучшение сейчас недоступно.")
+            }
+            items(regularGifts.values.filter{(it.key in specialKeys)==special}.map { it.copy(cost=prices.optInt(it.key,it.cost)) },key={it.key}) { gift ->
                 Column(Modifier.clip(soft).background(MaterialTheme.colorScheme.surface)
                     .clickable(enabled=!vm.busy) { purchase=gift }.padding(5.dp,6.dp,5.dp,12.dp),
                     horizontalAlignment=Alignment.CenterHorizontally) {
                     Box(Modifier.fillMaxWidth().aspectRatio(1f)) { Art(obj("art" to gift.key),square=true) }
+                    if(special)Text(gift.title,fontSize=12.sp,maxLines=2)
                     Text("${gift.cost} Blago",Modifier.background(Color(0xFFFFEBC1),CircleShape).padding(9.dp,4.dp),
                         fontWeight=FontWeight.SemiBold,fontSize=12.sp,lineHeight=16.sp,color=Color(0xFF995000))
                 }
@@ -107,9 +112,11 @@ fun GiftPicker(vm: Model) {
     purchase?.let { gift ->
         val token=remember(gift.key,target.s("id")) { nonce() }
         DialogBox(gift.title,{ if(!vm.busy) purchase=null }) {
-            Art(obj("art" to gift.key))
+            if(gift.key in specialKeys)SpecialPreview(gift.key) else Art(obj("art" to gift.key))
             Text(if(self) "Вы покупаете подарок себе" else "Получатель @$recipient")
-            Note("Обычный подарок нельзя перепродать или передать повторно.")
+            Note(if(gift.key !in specialKeys)"Обычный подарок нельзя перепродать или передать повторно."
+                else if(prices.b("special_upgrade"))"После покупки можно улучшить в случайный NFT за 1 000 Blago."
+                else "Улучшение для этой категории выключено.")
             if (balance<gift.cost) Text("Не хватает ${gift.cost-balance} Blago",color=MaterialTheme.colorScheme.error)
             Action((if(self) "Купить" else "Подарить")+" за ${gift.cost} Blago",!vm.busy && balance>=gift.cost) {
                 vm.runAction {

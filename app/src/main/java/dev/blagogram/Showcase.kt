@@ -25,6 +25,7 @@ import kotlin.math.*
 
 @Composable
 fun Reveal(g:Obj){
+    if(g.s("art") in specialKeys){SpecialPreview(g.s("art"));return}
     if(g.s("art") in designs){NftHero(g);return}
     val a=remember { Animatable(0f) }
     LaunchedEffect(Unit){ a.animateTo(1f,tween(850)) }
