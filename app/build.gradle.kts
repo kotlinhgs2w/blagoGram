@@ -13,8 +13,8 @@ android {
         applicationId = "dev.blagogram.beta"
         minSdk = 26
         targetSdk = 35
-        versionCode = 26
-        versionName = "0.3.0-beta8.1"
+        versionCode = 27
+        versionName = "0.3.0-beta8.2"
         for (k in
             listOf(
                 "SUPABASE_URL",
@@ -70,6 +70,7 @@ val motionAssets = layout.buildDirectory.dir("generated/giftAssets")
 val prepareGiftMotion by tasks.registering(Exec::class) {
     workingDir(projectDir)
     commandLine("python3", "prepare_motion.py")
+    inputs.dir("motions")
     inputs.files("prepare_motion.py", "motion-index.json", "src/main/java/dev/blagogram/Gallery.kt")
     outputs.dir(motionAssets)
 }

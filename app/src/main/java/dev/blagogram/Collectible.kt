@@ -17,15 +17,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import com.airbnb.lottie.*
 import com.airbnb.lottie.compose.*
-import java.io.File
 import java.util.zip.GZIPInputStream
-import java.util.concurrent.TimeUnit
 import kotlin.math.*
 import kotlinx.coroutines.*
-import okhttp3.*
 
-private object ModelMotion {
-    private val http=OkHttpClient.Builder().callTimeout(7,TimeUnit.SECONDS).followRedirects(false).build()
+internal object ModelMotion {
+
     private fun parse(bytes:ByteArray,key:String):LottieComposition? = runCatching {
         require(bytes.size in 10..4194304)
         val streamIn=if(bytes[0].toInt()==31 && bytes[1].toInt()==-117) GZIPInputStream(bytes.inputStream()) else bytes.inputStream()
@@ -49,48 +46,8 @@ private object ModelMotion {
             if(key=="RegularFigurine")return@withContext null
             return@withContext parse(ctx.assets.open("special23/$key.tgs").use{it.readBytes()},"original-$key")
         }
-        val label=designs[key]?:return@withContext null
-        runCatching {
-            ctx.assets.open("motions/$key.tgs").use { parse(it.readBytes(),"bundled-$key") }
-        }.getOrNull()?.let { return@withContext it }
-        val row=ctx.assets.open("gallery.json").bufferedReader().use{Obj(it.readText())}.getJSONObject(key)
-        val cacheKey="motion-"+row.s("sha256")
-        val file=File(ctx.cacheDir,cacheKey)
-        if(file.isFile && file.length() in 10L..4194304L){
-            runCatching { parse(file.readBytes(),cacheKey) }.getOrNull()?.let{return@withContext it}
-        }
-        val doc=row.s("document")
-        val collection=row.s("path").substringBefore('/')
-        val modelName=when(key){
-            "RideDeLorean" -> "DeLorean"
-            else -> label.substringAfter(" · ").replace("’","'")
-        }
-        val urls=mutableListOf<HttpUrl>()
-        if(doc.isNotBlank() && doc.all{it.isDigit()})urls+=HttpUrl.Builder().scheme("https").host("api.changes.tg")
-            .addPathSegment("document").addPathSegment(doc+".tgs").build()
-        urls+=HttpUrl.Builder().scheme("https").host("cdn.changes.tg")
-            .addPathSegments("gifts/models").addPathSegment(collection).addPathSegment(modelName+".tgs").build()
-        urls+=HttpUrl.Builder().scheme("https").host("cdn.changes.tg")
-            .addPathSegments("gifts/models").addPathSegment(collection).addPathSegment("lottie")
-            .addPathSegment(modelName+".json").build()
-        for(url in urls){
-            ensureActive()
-            val bytes=runCatching {
-                http.newCall(Request.Builder().url(url).build()).execute().use { res ->
-                    require(res.isSuccessful)
-                    val source=requireNotNull(res.body).source()
-                    require(!source.request(4194305L))
-                    source.readByteArray()
-                }
-            }.getOrNull()?:continue
-            val result=parse(bytes,cacheKey)?:continue
-            runCatching {
-                val temp=File.createTempFile("motion-", ".part",ctx.cacheDir)
-                try{temp.writeBytes(bytes);temp.renameTo(file)}finally{temp.delete()}
-            }
-            return@withContext result
-        }
-        null
+        if (key !in designs) return@withContext null
+        ctx.assets.open("motions/$key.tgs").use { parse(it.readBytes(), "bundled-$key") }
     }
 }
 
@@ -98,7 +55,6 @@ private object ModelMotion {
 private fun MotionArt(i:Obj){
     val key=i.s("art")
     val ctx=LocalContext.current.applicationContext
-    val image=imageLayer(key)
     var replay by remember(key){mutableIntStateOf(0)}
     var motion by remember(key){mutableStateOf<LottieComposition?>(null)}
     var unavailable by remember(key){mutableStateOf(false)}
@@ -113,9 +69,12 @@ private fun MotionArt(i:Obj){
         if(model!=null)androidx.compose.runtime.key(replay,model){
             val progress by animateLottieCompositionAsState(model,iterations=1)
             LottieAnimation(composition=model,progress={progress},modifier=art)
-        }else if(image!=null) Image(image,designs[key],art)
-        else Text(designs[key].orEmpty(),color=Color.White,modifier=Modifier.padding(12.dp))
-        if(unavailable && key in designs)Text("Повторить загрузку",Modifier.align(Alignment.BottomCenter).background(Color.Black.copy(.45f),CircleShape).padding(10.dp,4.dp),color=Color.White,fontSize=12.sp)
+        } else if (unavailable) {
+            val image = imageLayer(key)
+            if (image != null) Image(image, designs[key], art)
+            else Text(designs[key].orEmpty(), color=Color.White, modifier=Modifier.padding(12.dp))
+        } else CircularProgressIndicator(Modifier.size(24.dp), color = Color.White)
+        if(unavailable && key in designs)Text("Повторить анимацию",Modifier.align(Alignment.BottomCenter).background(Color.Black.copy(.45f),CircleShape).padding(10.dp,4.dp),color=Color.White,fontSize=12.sp)
     }
 }
 

@@ -88,6 +88,10 @@ fun Profile(vm: Model) {
         collection
             .filter { it.s("kind") in listOf("number", "username") }
             .sortedBy { it.s("kind") != "number" }
+    val aliases = handles.filter { it.s("kind") == "username" && it.b("displayed") }
+        .filter { it.s("art").trimStart('@').let { n -> n.isNotBlank() && !n.equals(name, true) } }
+        .distinctBy { it.s("art").trimStart('@').lowercase() }
+    val controls = handles.filter { own || it.s("kind") == "number" }
     val gifts = collection.filterNot { it.s("kind") in listOf("number", "username") }
     var selected by remember { mutableStateOf(linked) }
     var details by remember { mutableStateOf(linked!="") }
@@ -107,7 +111,7 @@ fun Profile(vm: Model) {
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                ProfileHeader(vm,p,data,info){selected=it;details=true}
+                ProfileHeader(vm,p,data,info,aliases,{ selected=it; details=false }){selected=it;details=true}
                 if(info.s("since")!="")Note("В Blagogram с "+info.s("since").split("-").reversed().joinToString("."))
                 if(data.s("title")!="")Tile("📣 "+data.s("title"),"Личный канал"){
                     val channel=vm.home.rows("chats").find{it.s("id")==data.s("channel")}
@@ -120,9 +124,9 @@ fun Profile(vm: Model) {
                     ProfileShortcut(Icons.Default.Favorite,"Подарок") { vm.go("Отправить подарок") }
                     ProfileShortcut(Icons.Default.Settings,"Настройки") { vm.go("Настройки",root = true) }
                 }
-                if (handles.isNotEmpty() || p.s("bio").isNotBlank())
+                if (controls.isNotEmpty() || p.s("bio").isNotBlank())
                     Sheet {
-                        handles.forEach { handle ->
+                        controls.forEach { handle ->
                             val number = handle.s("kind") == "number"
                             Row(
                                 Modifier.fillMaxWidth()
@@ -154,7 +158,7 @@ fun Profile(vm: Model) {
                                 else Text("›", fontSize = 22.sp)
                             }
                         }
-                        if (own && handles.isNotEmpty())
+                        if (own && controls.isNotEmpty())
                             Note("Включённые номера и имена видны в профиле всем.")
                         if (p.s("bio").isNotBlank()) {
                             HorizontalDivider()

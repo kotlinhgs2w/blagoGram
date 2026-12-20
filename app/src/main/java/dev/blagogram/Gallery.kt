@@ -599,6 +599,18 @@ private object Gallery {
                 bitmaps.get(key)?.let {
                     return@withContext it
                 }
+                if (key in designs) {
+                    return@withContext limit.withPermit {
+                        val composition = requireNotNull(ModelMotion.get(ctx, key))
+                        val preview = android.graphics.Bitmap.createBitmap(256, 256, android.graphics.Bitmap.Config.ARGB_8888)
+                        val drawable = com.airbnb.lottie.LottieDrawable()
+                        drawable.setComposition(composition)
+                        drawable.setBounds(0, 0, 256, 256)
+                        drawable.progress = 0f
+                        drawable.draw(android.graphics.Canvas(preview))
+                        preview.asImageBitmap().also { bitmaps.put(key, it) }
+                    }
+                }
                 val index =
                     manifest
                         ?: Obj(

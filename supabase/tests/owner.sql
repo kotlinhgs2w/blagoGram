@@ -77,7 +77,7 @@ declare b uuid; issued uuid; code text; payload jsonb;
 begin
  b:=private.as_user('bobby');
  perform private.as_user('alice');
- assert (select count(*) from private.designs)=455;
+ assert (select count(*) from private.designs)=520;
  assert (select count(*) from private.designs where collection in ('Факелы','Рожки','Маски','Рюкзаки','Скакуны'))=0;
  assert (select count(*) from private.designs where collection='Stellar Rocket')=50;
  foreach code in array array['Milano','FiftyShades','EmoCurse','Bleached','BlackDiamond','Watermelon','BGDogDominant','BGMoodJetpack','BGSnakeBlackMamba','BGCigarMushizzle','BGTopMegawatt','BGPopPumpkinLatte','RktBitcoin','BearMatrix','HatMerlin','RideSilverAngel'] loop

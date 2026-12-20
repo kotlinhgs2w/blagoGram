@@ -11,6 +11,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
 
@@ -24,7 +25,7 @@ fun ProfileArt(item:Obj,mod:Modifier,open:(String)->Unit){
 }
 
 @Composable
-fun ProfileHeader(vm:Model,p:Obj,data:Obj,info:Obj,open:(String)->Unit){
+fun ProfileHeader(vm:Model,p:Obj,data:Obj,info:Obj,aliases:List<Obj>,onAlias:(String)->Unit,open:(String)->Unit){
     var explain by remember { mutableStateOf(false) }
     val pins=data.rows("pins").take(3)
     val star=info.optJSONObject("star")
@@ -60,7 +61,24 @@ fun ProfileHeader(vm:Model,p:Obj,data:Obj,info:Obj,open:(String)->Unit){
                 Text("❄️",fontSize=22.sp)
             }
         }
-        Text("@"+p.s("username"),color=MaterialTheme.colorScheme.primary,modifier=Modifier.padding(top=3.dp))
+        val blue = if (MaterialTheme.colorScheme.surface.luminance() > .5f) Color(0xFF1976AD) else Color(0xFF65B9F5)
+        Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp)) {
+            Text("@" + p.s("username").trimStart('@'), color = blue, fontSize = 20.sp, fontWeight = FontWeight.Medium)
+            if (aliases.isNotEmpty()) {
+                val line = buildAnnotatedString {
+                    append("а также ")
+                    aliases.forEachIndexed { index, alias ->
+                        if (index > 0) append(", ")
+                        val id = alias.s("id")
+                        withLink(LinkAnnotation.Clickable(id, TextLinkStyles(style = SpanStyle(color = blue))) {
+                            onAlias(id)
+                        }) { append("@" + alias.s("art").trimStart('@')) }
+                    }
+                }
+                Text(line, Modifier.padding(top = 3.dp), color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 16.sp, lineHeight = 23.sp, fontWeight = FontWeight.Medium)
+            }
+        }
         if(frozen)TextButton({explain=true}){Text("Аккаунт заморожен")}
         if(p.s("status").isNotBlank())Note(p.s("status"))
     }
