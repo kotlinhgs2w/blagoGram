@@ -70,7 +70,7 @@ val motionAssets = layout.buildDirectory.dir("generated/giftAssets")
 val prepareGiftMotion by tasks.registering(Exec::class) {
     workingDir(projectDir)
     commandLine("python3", "prepare_motion.py")
-    inputs.files("prepare_motion.py", "src/main/java/dev/blagogram/Gallery.kt")
+    inputs.files("prepare_motion.py", "motion-index.json", "src/main/java/dev/blagogram/Gallery.kt")
     outputs.dir(motionAssets)
 }
 android.sourceSets.getByName("main").assets.srcDir(motionAssets)
