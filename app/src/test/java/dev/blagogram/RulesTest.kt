@@ -6,8 +6,14 @@ import org.junit.Test
 class RulesTest {
     @Test
     fun regularGiftPrices() {
-        assertEquals(listOf(15,15,25,25,50,50,50,100,100,100,50), regularGifts.values.map { it.cost })
-        assertEquals(11, regularGifts.values.map { it.original }.distinct().size)
+        val ordinary=regularGifts.filterKeys { it !in specialKeys }.values
+        assertEquals(listOf(15,15,25,25,50,50,50,100,100,100,50), ordinary.map { it.cost })
+        assertEquals(11, ordinary.map { it.original }.distinct().size)
+        assertTrue(ordinary.all { upgradeFlag(it.key)=="regular_upgrade" })
+        assertEquals(6, specialKeys.size)
+        assertEquals(listOf(100,500,150,250,200,100),regularGifts.filterKeys { it in specialKeys }.values.map { it.cost })
+        assertTrue(specialKeys.all { upgradeFlag(it)=="special_upgrade" })
+        assertEquals(17,regularGifts.values.map { it.original }.distinct().size)
         assertTrue(regularGifts.keys.none { it in designs })
     }
     @Test
